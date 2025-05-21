@@ -40,6 +40,16 @@ app.post("/", async (req, res) => {
         resize_keyboard: true
       }
     });
+    if (msg.chat.type === "channel") {
+  const canalID = msg.chat.id;
+  const canalNombre = msg.chat.title || "(Sin nombre)";
+  await axios.post(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
+    chat_id: 7894135221,
+    text: `📢 Canal detectado: *${canalNombre}*\n🆔 ID: \`${canalID}\``,
+    parse_mode: "Markdown"
+  });
+}
+
     return res.send("OK");
   }
 
