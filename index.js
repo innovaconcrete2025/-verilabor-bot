@@ -1,20 +1,39 @@
 const express = require("express");
 const bodyParser = require("body-parser");
 const axios = require("axios");
-const cron = require("node-cron");
+const fs = require("fs");
+const { google } = require("googleapis");
 
 const TELEGRAM_TOKEN = "7815400614:AAGxfTNdYNYv5QEQOWM6fBlUaqGcJxmbW0o";
-const ADMIN_ID = 7894135221;
+const GOOGLE_CREDENTIALS = require("./verilabor-bot-08e14e4fd6bf.json");
 
 const EMPLEADOS = {
   7094234357: {
     nombre: "Ionut Nicolae",
-    canal_id: "-1002533505465"
+    canal_id: "-1002533505465",
+    sheet_id: "1MuXZKkT-kzg9Xd42jw2W-mKo7SSSkcl8nt1CbRbUW_E"
   }
 };
 
+const SCOPES = ["https://www.googleapis.com/auth/spreadsheets"];
+const auth = new google.auth.GoogleAuth({
+  credentials: GOOGLE_CREDENTIALS,
+  scopes: SCOPES
+});
+const sheets = google.sheets({ version: "v4", auth });
+
 const app = express();
 app.use(bodyParser.json());
+
+async function guardarEnSheet(empleado, fecha, hora, tipo, detalle) {
+  const values = [[fecha, hora, tipo, detalle]];
+  await sheets.spreadsheets.values.append({
+    spreadsheetId: empleado.sheet_id,
+    range: "A1:D1",
+    valueInputOption: "USER_ENTERED",
+    requestBody: { values }
+  });
+}
 
 app.post("/", async (req, res) => {
   const msg = req.body.message;
@@ -28,27 +47,27 @@ app.post("/", async (req, res) => {
   const nombre = empleado.nombre;
   const canalId = empleado.canal_id;
   const texto = msg.text ? msg.text.trim().toLowerCase() : '';
-  const fecha = new Date();
-  const hora = fecha.toTimeString().split(" ")[0];
-  const fechaFormateada = fecha.toLocaleDateString("es-ES");
+  const fechaObj = new Date();
+  const hora = fechaObj.toTimeString().split(" ")[0];
+  const fecha = fechaObj.toLocaleDateString("es-ES");
 
   // Adelanto
   if (texto === "💰 adelanto") {
     await axios.post(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
       chat_id: chatId,
-      text: "💶 ¿Qué cantidad has recibido?",
+      text: "💶 ¿Cuánto dinero necesitas?",
       reply_markup: { force_reply: true }
     });
     return res.send("OK");
   }
 
   // Respuesta al adelanto
-  if (msg.reply_to_message && msg.reply_to_message.text.includes("💶 ¿Qué cantidad has recibido?")) {
+  if (msg.reply_to_message && msg.reply_to_message.text.includes("💶 ¿Cuánto dinero necesitas?")) {
     const adelanto = texto;
     const mensaje = `💸 *He recibido un adelanto*
 
 👷 *Empleado:* ${nombre}
-📅 *Fecha:* ${fechaFormateada}
+📅 *Fecha:* ${fecha}
 🕒 *Hora:* ${hora}
 💰 *Importe:* ${adelanto}€`;
 
@@ -57,6 +76,8 @@ app.post("/", async (req, res) => {
       text: mensaje,
       parse_mode: "Markdown"
     });
+
+    await guardarEnSheet(empleado, fecha, hora, "Adelanto", `${adelanto} €`);
     return res.send("OK");
   }
 
@@ -68,7 +89,7 @@ app.post("/", async (req, res) => {
     const mensaje = `📍 *Fichaje de ubicación*
 
 👷 *Empleado:* ${nombre}
-📅 *Fecha:* ${fechaFormateada}
+📅 *Fecha:* ${fecha}
 🕒 *Hora:* ${hora}
 🌍 [Ver ubicación](${mapsLink})`;
 
@@ -77,6 +98,8 @@ app.post("/", async (req, res) => {
       text: mensaje,
       parse_mode: "Markdown"
     });
+
+    await guardarEnSheet(empleado, fecha, hora, "Ubicación", mapsLink);
     return res.send("OK");
   }
 
@@ -85,7 +108,7 @@ app.post("/", async (req, res) => {
     const mensaje = `🚫 *Aviso de ausencia*
 
 👷 *Empleado:* ${nombre}
-📅 *Fecha:* ${fechaFormateada}
+📅 *Fecha:* ${fecha}
 🕒 *Hora:* ${hora}
 📌 Ha notificado que no trabajará hoy.`;
 
@@ -94,6 +117,8 @@ app.post("/", async (req, res) => {
       text: mensaje,
       parse_mode: "Markdown"
     });
+
+    await guardarEnSheet(empleado, fecha, hora, "Ausencia", "No trabaja hoy");
     return res.send("OK");
   }
 
@@ -117,63 +142,7 @@ app.post("/", async (req, res) => {
   res.send("OK");
 });
 
-// Recordatorios automáticos
-
-// Lunes a jueves
-cron.schedule("50 7 * * 1-4", async () => {
-  for (const id in EMPLEADOS) {
-    const canalId = EMPLEADOS[id].canal_id;
-    await axios.post(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
-      chat_id: canalId,
-      text: `🔔 *¡RECUERDA FICHAR TU ENTRADA!*
-🕖 Hora actual: 07:50`,
-      parse_mode: "Markdown",
-      disable_notification: false
-    });
-  }
-});
-
-cron.schedule("0 17 * * 1-4", async () => {
-  for (const id in EMPLEADOS) {
-    const canalId = EMPLEADOS[id].canal_id;
-    await axios.post(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
-      chat_id: canalId,
-      text: `🔔 *¡NO OLVIDES FICHAR TU SALIDA!*
-🕔 Hora actual: 17:00`,
-      parse_mode: "Markdown",
-      disable_notification: false
-    });
-  }
-});
-
-// Viernes
-cron.schedule("50 7 * * 5", async () => {
-  for (const id in EMPLEADOS) {
-    const canalId = EMPLEADOS[id].canal_id;
-    await axios.post(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
-      chat_id: canalId,
-      text: `🔔 *¡RECUERDA FICHAR TU ENTRADA!*
-🕖 Hora actual: 07:50`,
-      parse_mode: "Markdown",
-      disable_notification: false
-    });
-  }
-});
-
-cron.schedule("30 14 * * 5", async () => {
-  for (const id in EMPLEADOS) {
-    const canalId = EMPLEADOS[id].canal_id;
-    await axios.post(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
-      chat_id: canalId,
-      text: `🔔 *¡NO OLVIDES FICHAR TU SALIDA!*
-🕝 Hora actual: 14:30`,
-      parse_mode: "Markdown",
-      disable_notification: false
-    });
-  }
-});
-
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-  console.log("Bot Verilabor corriendo en puerto", PORT);
+  console.log("Bot Verilabor con Google Sheets activo en puerto", PORT);
 });
