@@ -1,0 +1,13 @@
+{
+  "type": "service_account",
+  "project_id": "verilabor-bot",
+  "private_key_id": "08e14e4fd6bfad00671e1d5e5b8f9254d7c7ed52",
+  "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQCc1L1mQOzFDmyW\ngQQF+g8ch7t00DKfTrXL/4VlO5HbapnHVmp0/Ce6Frjgu508kU3MQWZfHt/OQnfD\nw3YKASOG+QMuJASa8Lio1xSHus7FYpUThRfVA7TlrR6/CCt+i3hEZz17oYyzXDCB\nkE6/bnGI6IeDPWP2ocJsR/tJyTkRlES4nAJRRl3h9VXzIeFlmWb/4WdD030NMgb+\nRNdmXYGL4SACBUn/6p5zwZcA5NaDnOkswjwOIEfSCw1MQmL9vz1xwM0iSUUxefq1\norgdU0CiH8ee0EZSX4Kc2nxWdaya2y0NgyMB1DSd5e76h9OaQ59vdWuDqVDuFh+G\nlOr8wx1BAgMBAAECggEAGSz7hIUqnQ2ON/DZDP6R23IckQl0/ubbPzazGsefx/nK\nWtoP99ycof5Qyl7DxHvM4dujy+RAaDN6V1YyxjNdmSazMH5+sMKw2gXA2XMPC1ei\nd8I3S64vJWmPlHoCxWstMMnj8EtEM2y6qqnYQlm/5wrw6gv6VpasB8bcW4FuZFhI\nsacOXNjxtW+7GJ2q4flAufzCI0JjMgHGv5fNydFWl5yCkrC33pysj5K7tLLyUiHa\nX/lYcJDZYwzzdeE0qzR8CwEXTkIGweY3EgYmrapzu69mB3mNJWFTCJ7RIMCiED6G\nsIefkkdY4gZv9MY2uS3D8M7POfSJF6wlnhgn+yO+WQKBgQDdk2KSjKEp8Ae0kUd+\nQlkf7xwaFJYB0GWEFSB5USG5sSqsc71svMIU18VReTcbtbHuLjWhLGnmQLkcgdar\n9RKXN1M5cf4R8QPib6D1tYh0o18mfB8nEttWLuz7EePUI3tQTg1wCD6Ye0S/FPOT\nm3vtb20k2dkzzCV+G8Ufeig61QKBgQC1MkwpKsDOzlRzWNr+4WbHyJkb4nF1b8D4\nmkOQ3Sdtjd19awnvKelNiUQPhghMXXgEVJZBXHF7bKQv9uXz7jVDb0oHxmefDP8q\ndPcMObOSst2LZYvKp5Eb3zD/+GyMAF6cWRsN+OSUhaJ3DgeBYb6UXDannQ5L+Cpw\nkvrEF+v2vQKBgQCv+UrTGw8wMGreNHd0RhtkalGGQQ012Z2WPfUxhIblZFiA59bs\nUilNxmP2pe9neXEbueVr4MsmTAb4JgIpRZUDNbRKLkdbVnAAWSmbmxYJlGqQNQnE\nzYwXMWOSrw2jQJ7CE4tGi7WzAkuB+pDMjTLqSpGDL+T550trkYCH1Eu5FQKBgGwB\nBxSivzqGEiCPHjo+8Jy1HU5Zs3dknYmRqiR3LkFHBnbzjoBYYxAseb0nD1s1e4xZ\nPxbGm34OS++rI3Y6ztTbSS1JPgq4HICaJ4fJ/Re8NgIZDTJGn2AVsYdh9JGexsY6\n9r1lVhqRbT25xw9/y7FzJcDTBOqTifiAI6ku+R+hAoGAJnyCXjrkkFnHtcZss/1c\naRqGVHqfDVcL1iDP5CZ0py8jMnVgMyJTHTx39GY/zLw5++OYylw0l4sK11J7TWtg\nvroA5xhxh1McNSFr5ZJ0kSFzAOdbOMU5/Z3PYxsZ4v3OojkCcMRIZvMXfoKxoRSg\nFD4scZ/yJmx+GtJX3Ztytag=\n-----END PRIVATE KEY-----\n",
+  "client_email": "verilabor-bot@verilabor-bot.iam.gserviceaccount.com",
+  "client_id": "103437361432527578184",
+  "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+  "token_uri": "https://oauth2.googleapis.com/token",
+  "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+  "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/verilabor-bot%40verilabor-bot.iam.gserviceaccount.com",
+  "universe_domain": "googleapis.com"
+}
