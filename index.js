@@ -48,17 +48,6 @@ app.post("/", async (req, res) => {
     return res.send("OK");
   }
 
-  // Adelanto respuesta
-  if (msg.reply_to_message && msg.reply_to_message.text.includes("💶 ¿Cuánto dinero necesitas?")) {
-    empleado.ultimo_adelanto = { cantidad: texto };
-    await axios.post(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
-      chat_id: chatId,
-      text: "📝 ¿Motivo del adelanto?",
-      reply_markup: { force_reply: true }
-    });
-    return res.send("OK");
-  }
-
   if (msg.reply_to_message && msg.reply_to_message.text.includes("📝 ¿Motivo del adelanto?")) {
     const adelanto = empleado.ultimo_adelanto?.cantidad || "";
     const motivo = texto;
