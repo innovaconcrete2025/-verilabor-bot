@@ -13,7 +13,7 @@ const cron = require("node-cron");
 const TELEGRAM_TOKEN = "7815400614:AAGxfTNdYNYv5QEQOWM6fBlUaqGcJxmbW0o";
 const ADMIN_ID = 7894135221;
 const EMPLEADOS = {
-  6873986483: {
+  7094234357: {
     nombre: "Ionut Nicolae",
     canal_id: "-1002533505465"
   }
