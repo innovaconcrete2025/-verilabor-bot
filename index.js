@@ -10,11 +10,13 @@ const bodyParser = require("body-parser");
 const axios = require("axios");
 const cron = require("node-cron");
 
-const TELEGRAM_TOKEN = "AQUI_TU_TOKEN";
+const TELEGRAM_TOKEN = "7815400614:AAGxfTNdYNYv5QEQOWM6fBlUaqGcJxmbW0o";
 const ADMIN_ID = 7894135221;
 const EMPLEADOS = {
-  // Reemplazar luego con Google Sheets o estructura dinámica
-  123456789: { nombre: "Juan Pérez", canal_id: "-1001234567890" }
+  6873986483: {
+    nombre: "Ionut Nicolae",
+    canal_id: "-1002533505465"
+  }
 };
 
 const app = express();
