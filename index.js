@@ -36,7 +36,7 @@ app.post("/", async (req, res) => {
   if (texto === "💰 adelanto") {
     await axios.post(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
       chat_id: chatId,
-      text: "💶 ¿Cuánto dinero necesitas?",
+      text: "💶 ¿Qué cantidad has recibido?",
       reply_markup: { force_reply: true }
     });
     return res.send("OK");
