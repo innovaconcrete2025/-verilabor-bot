@@ -43,7 +43,7 @@ app.post("/", async (req, res) => {
   }
 
   // Respuesta al adelanto
-  if (msg.reply_to_message && msg.reply_to_message.text.includes("💶 ¿Cuánto dinero necesitas?")) {
+  if (msg.reply_to_message && msg.reply_to_message.text.includes("💶 ¿Qué cantidad has recibido?")) {
     const adelanto = texto;
     const mensaje = `💸 *He recibido un adelanto*
 
