@@ -154,6 +154,37 @@ cron.schedule("5 0 1 * *", async () => {
     await generarResumenMensual(EMPLEADOS[id], "auto");
   }
 });
+async function procesarFichaje(empleado, chatId, canalId, tipoFichaje) {
+  const fechaObj = new Date();
+  const fecha = fechaObj.toLocaleDateString("es-ES");
+  const hora = fechaObj.toTimeString().split(" ")[0];
+  const nombre = empleado.nombre;
+
+  const mensaje = `🕓 *${tipoFichaje} registrada*
+
+👷 *Empleado:* ${nombre}
+📅 *Fecha:* ${fecha}
+🕒 *Hora:* ${hora}`;
+
+  await guardarEnSheet(empleado, fecha, hora, tipoFichaje, "-");
+
+  await axios.post(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
+    chat_id: canalId,
+    text: mensaje,
+    parse_mode: "Markdown"
+  });
+
+  await axios.post(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
+    chat_id: chatId,
+    text: `📍 Ahora envía tu ubicación para completar el fichaje de *${tipoFichaje}*`,
+    parse_mode: "Markdown",
+    reply_markup: {
+      keyboard: [[{ text: `📍 Enviar ubicación`, request_location: true }]],
+      resize_keyboard: true,
+      one_time_keyboard: true
+    }
+  });
+}
 
 app.post("/", async (req, res) => {
   const msg = req.body.message;
@@ -179,6 +210,16 @@ app.post("/", async (req, res) => {
     });
     return res.send("OK");
   }
+ 
+  if (texto === "🔛 entrada") {
+  await procesarFichaje(empleado, chatId, canalId, "Entrada");
+  return res.send("OK");
+}
+
+if (texto === "🔚 salida") {
+  await procesarFichaje(empleado, chatId, canalId, "Salida");
+  return res.send("OK");
+}
 
   if (msg.reply_to_message && msg.reply_to_message.text.includes("💶 ¿Cuánto dinero necesitas?")) {
     const adelanto = texto;
