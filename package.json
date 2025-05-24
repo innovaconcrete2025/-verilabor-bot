@@ -1,6 +1,7 @@
 {
   "name": "verilabor-telegram-bot",
   "version": "1.0.0",
+  "description": "Bot de Telegram para control de empleados con fichaje, adelantos y resumen mensual (Verilabor)",
   "main": "index.js",
   "scripts": {
     "start": "node index.js"
@@ -11,5 +12,8 @@
     "body-parser": "^1.20.2",
     "node-cron": "^3.0.2",
     "googleapis": "^118.0.0"
+  },
+  "engines": {
+    "node": ">=16"
   }
 }
