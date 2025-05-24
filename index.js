@@ -24,7 +24,7 @@ const auth = new google.auth.GoogleAuth({
 const sheets = google.sheets({ version: "v4", auth });
 
 const app = express();
-app.use(bodyParser.json());
+app.use(express.json());
 
 async function guardarEnSheet(empleado, fecha, hora, tipo, detalle) {
   let values = [];
