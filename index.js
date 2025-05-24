@@ -27,14 +27,31 @@ const app = express();
 app.use(bodyParser.json());
 
 async function guardarEnSheet(empleado, fecha, hora, tipo, detalle) {
-  const values = [[fecha, hora, tipo, detalle]];
+  let values = [];
+
+  if (tipo === "Entrada") {
+    values = [[fecha, hora, detalle, "", "", "", ""]];
+  } else if (tipo === "Salida") {
+    values = [[fecha, hora, "", detalle, "", "", ""]];
+  } else if (tipo === "Ubicación") {
+    values = [[fecha, hora, "", "", detalle, "", ""]];
+  } else if (tipo === "Adelanto") {
+    values = [[fecha, hora, "", "", "", detalle, ""]];
+  } else if (tipo === "Resumen") {
+    values = [[fecha, hora, "", "", "", "", detalle]];
+  } else {
+    // Por defecto: todo en columna "Entrada"
+    values = [[fecha, hora, detalle, "", "", "", ""]];
+  }
+
   await sheets.spreadsheets.values.append({
     spreadsheetId: empleado.sheet_id,
-    range: "A1:D1",
+    range: "A1:G1",
     valueInputOption: "USER_ENTERED",
     requestBody: { values }
   });
 }
+
 
 async function generarResumenMensual(empleado, modo = "auto") {
   const now = new Date();
