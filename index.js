@@ -81,12 +81,18 @@ app.post("/", async (req, res) => {
     return res.send("OK");
   }
 
-  // Fichaje ubicación
+  // Fichaje con ubicación (Entrada o Salida)
   if (msg.location) {
     const lat = msg.location.latitude;
     const lon = msg.location.longitude;
     const mapsLink = `https://maps.google.com/?q=${lat},${lon}`;
-    const mensaje = `📍 *Fichaje de ubicación*
+    const mensajeOriginal = msg.reply_to_message?.text || "";
+
+    let tipo = "Ubicación";
+    if (mensajeOriginal.includes("🔛 Entrada")) tipo = "Entrada";
+    if (mensajeOriginal.includes("🔚 Salida")) tipo = "Salida";
+
+    const mensaje = `🕓 *${tipo} registrada*
 
 👷 *Empleado:* ${nombre}
 📅 *Fecha:* ${fecha}
@@ -99,7 +105,7 @@ app.post("/", async (req, res) => {
       parse_mode: "Markdown"
     });
 
-    await guardarEnSheet(empleado, fecha, hora, "Ubicación", mapsLink);
+    await guardarEnSheet(empleado, fecha, hora, tipo, mapsLink);
     return res.send("OK");
   }
 
@@ -129,8 +135,9 @@ app.post("/", async (req, res) => {
       text: "📋 Elige una acción:",
       reply_markup: {
         keyboard: [
+          [{ text: "🔛 Entrada", request_location: true }],
+          [{ text: "🔚 Salida", request_location: true }],
           [{ text: "💰 Adelanto" }],
-          [{ text: "📍 Enviar ubicación", request_location: true }],
           [{ text: "🚫 No trabajo hoy" }]
         ],
         resize_keyboard: true
