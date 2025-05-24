@@ -121,6 +121,26 @@ async function generarResumenMensual(empleado, modo = "auto") {
       text: mensaje,
       parse_mode: "Markdown"
     });
+    // Guardar el resumen en la hoja de cálculo
+const resumenTexto = `📊 Resumen mensual – ${nombreMes} ${añoFinal}
+👷 Empleado: ${nombre}
+📆 Días trabajados: ${diasTrabajados.size}
+✅ Entradas: ${entradas}
+🔚 Salidas: ${salidas}
+🚫 Ausencias: ${ausencias}
+💰 Adelantos: ${totalAdelantos.toFixed(2)} €`;
+
+const fechaResumen = new Date().toLocaleDateString("es-ES");
+const horaResumen = new Date().toTimeString().split(" ")[0];
+
+await sheets.spreadsheets.values.append({
+  spreadsheetId: sheetId,
+  range: "A1:D1",
+  valueInputOption: "USER_ENTERED",
+  requestBody: {
+    values: [[fechaResumen, horaResumen, "Resumen", resumenTexto]]
+  }
+});
 
     console.log(`Resumen mensual (${modo}) enviado para ${nombre}`);
   } catch (err) {
