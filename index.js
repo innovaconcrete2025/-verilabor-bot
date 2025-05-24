@@ -231,6 +231,21 @@ app.post("/", async (req, res) => {
     });
 
     await guardarEnSheet(empleado, fecha, hora, "Adelanto", `${adelanto} €`);
+    await axios.post(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
+  chat_id: chatId,
+  text: "✅ Adelanto registrado. ¿Qué deseas hacer ahora?",
+  reply_markup: {
+    keyboard: [
+      [{ text: "🔛 Entrada" }],
+      [{ text: "🔚 Salida" }],
+      [{ text: "💰 Adelanto" }],
+      [{ text: "🚫 No trabajo hoy" }],
+      [{ text: "📊 Resumen" }]
+    ],
+    resize_keyboard: true
+  }
+});
+
     return res.send("OK");
   }
 
