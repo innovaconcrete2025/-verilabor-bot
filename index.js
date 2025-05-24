@@ -65,9 +65,9 @@ async function generarResumenMensual(empleado) {
     let totalAdelantos = 0;
 
     for (const [fechaTexto, , tipo, detalle] of rows) {
-      const [dia, mesTexto, añoTexto] = fechaTexto.split("/");
-      const f = new Date(`${añoTexto}-${mesTexto}-${dia}`);
-      if (f.getMonth() !== mes || f.getFullYear() !== añoFinal) continue;
+     const [dia, mesStr, añoStr] = fechaTexto.split("/");
+     const f = new Date(Number(añoStr), Number(mesStr) - 1, Number(dia));
+     if (f.getMonth() !== mes || f.getFullYear() !== añoFinal) continue;
 
       if (tipo === "Entrada") entradas++;
       if (tipo === "Salida") salidas++;
