@@ -206,37 +206,43 @@ app.post("/", async (req, res) => {
   }
 
   // Comando /resumen manual
-  if (texto === "/resumen") {
-    await generarResumenMensual(empleado);
-    await axios.post(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
-      chat_id: chatId,
-      text: "✅ Resumen mensual solicitado. Revisa el canal."
-    });
-    return res.send("OK");
-  }
+  if (texto === "/resumen" || texto === "📊 resumen") {
+  await generarResumenMensual(empleado);
+  await axios.post(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
+    chat_id: chatId,
+    text: "✅ Resumen mensual solicitado. Revisa el canal."
+  });
+  return res.send("OK");
+}
 
   // /start - mostrar botones
-  if (texto === "/start") {
-    await axios.post(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
-      chat_id: chatId,
-      text: "📋 Elige una acción:",
-      reply_markup: {
-        keyboard: [
-          [{ text: "🔛 Entrada", request_location: true }],
-          [{ text: "🔚 Salida", request_location: true }],
-          [{ text: "💰 Adelanto" }],
-          [{ text: "🚫 No trabajo hoy" }]
-        ],
-        resize_keyboard: true
-      }
-    });
-    return res.send("OK");
-  }
+if (texto === "/start") {
+  await axios.post(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
+    chat_id: chatId,
+    text: "📋 Elige una acción:",
+    reply_markup: {
+      keyboard: [
+        [{ text: "🔛 Entrada", request_location: true }],
+        [{ text: "🔚 Salida", request_location: true }],
+        [{ text: "💰 Adelanto" }],
+        [{ text: "🚫 No trabajo hoy" }],
+        [{ text: "📊 Resumen" }]
+      ],
+      resize_keyboard: true
+    }
+  });
+  return res.send("OK");
+}
 
   res.send("OK");
 });
 
 const PORT = process.env.PORT || 3000;
+// Ruta GET para evitar 404 desde Render o navegadores
+app.get("/", (req, res) => {
+  res.send("✅ Verilabor bot está activo.");
+});
+
 app.listen(PORT, () => {
   console.log("Bot Verilabor con Google Sheets activo en puerto", PORT);
 });
