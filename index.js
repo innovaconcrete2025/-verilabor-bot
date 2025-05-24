@@ -4,8 +4,8 @@ const axios = require("axios");
 const fs = require("fs");
 const { google } = require("googleapis");
 
-const TELEGRAM_TOKEN = "7815400614:AAGxfTNdYNYv5QEQOWM6fBlUaqGcJxmbW0o";
-const GOOGLE_CREDENTIALS = require("./verilabor-bot-08e14e4fd6bf.json");
+const TELEGRAM_TOKEN = process.env.TELEGRAM_TOKEN;
+const GOOGLE_CREDENTIALS = require(`/etc/secrets/${process.env.GOOGLE_CREDENTIALS_PATH}`);
 
 const EMPLEADOS = {
   7094234357: {
