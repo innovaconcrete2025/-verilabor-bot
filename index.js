@@ -40,7 +40,6 @@ async function guardarEnSheet(empleado, fecha, hora, tipo, detalle) {
   } else if (tipo === "Resumen") {
     values = [[fecha, hora, "", "", "", "", detalle]];
   } else {
-    // Por defecto: todo en columna "Entrada"
     values = [[fecha, hora, detalle, "", "", "", ""]];
   }
 
@@ -51,6 +50,7 @@ async function guardarEnSheet(empleado, fecha, hora, tipo, detalle) {
     requestBody: { values }
   });
 }
+
 
 
 async function generarResumenMensual(empleado, modo = "auto") {
@@ -86,7 +86,44 @@ async function generarResumenMensual(empleado, modo = "auto") {
     let totalAdelantos = 0;
     const diasTrabajados = new Set();
 
-    for (const [fechaTexto, , tipo, detalle] of rows) {
+    for (const row of rows) {
+  const fechaTexto = row[0];
+  const entrada = row[2];
+  const salida = row[3];
+  const adelanto = row[5];
+  const resumen = row[6];
+        const partes = fechaTexto?.split("/");
+  if (!partes || partes.length !== 3) continue;
+  const [dia, mesStr, añoStr] = partes;
+  const f = new Date(Number(añoStr), Number(mesStr) - 1, Number(dia));
+  if (isNaN(f)) continue;
+
+  if (modo === "auto") {
+    if (f.getMonth() !== mes || f.getFullYear() !== añoFinal) continue;
+  } else {
+    const hoy = new Date();
+    if (f.getMonth() !== mes || f.getFullYear() !== añoFinal || f > hoy) continue;
+  }
+
+  if (entrada) {
+    entradas++;
+    diasTrabajados.add(fechaTexto);
+  }
+  if (salida) {
+    salidas++;
+    diasTrabajados.add(fechaTexto);
+  }
+  if (resumen && resumen.toLowerCase().includes("no trabaja")) ausencias++;
+  if (adelanto) {
+    const match = adelanto.replace("€", "").match(/([\\d,.]+)/);
+    if (match) {
+      const valor = parseFloat(match[1].replace(",", "."));
+      if (!isNaN(valor)) totalAdelantos += valor;
+    }
+  }
+}
+
+
       const partes = fechaTexto.split("/");
       if (partes.length !== 3) continue;
       const [dia, mesStr, añoStr] = partes;
