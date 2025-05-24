@@ -3,6 +3,7 @@ const bodyParser = require("body-parser");
 const axios = require("axios");
 const fs = require("fs");
 const { google } = require("googleapis");
+const cron = require("node-cron"); // <- añadido para la tarea automática
 
 const TELEGRAM_TOKEN = process.env.TELEGRAM_TOKEN;
 const GOOGLE_CREDENTIALS = require(`/etc/secrets/${process.env.GOOGLE_CREDENTIALS_PATH}`);
@@ -34,6 +35,82 @@ async function guardarEnSheet(empleado, fecha, hora, tipo, detalle) {
     requestBody: { values }
   });
 }
+
+// Función reutilizable de resumen mensual
+async function generarResumenMensual(empleado) {
+  const now = new Date();
+  const mesAnterior = now.getMonth();
+  const año = now.getFullYear();
+
+  const mes = mesAnterior === 0 ? 11 : mesAnterior - 1;
+  const añoFinal = mesAnterior === 0 ? año - 1 : año;
+
+  const sheetId = empleado.sheet_id;
+  const nombre = empleado.nombre;
+  const canalId = empleado.canal_id;
+
+  const range = "A1:D1000";
+
+  try {
+    const result = await sheets.spreadsheets.values.get({
+      spreadsheetId: sheetId,
+      range
+    });
+
+    const rows = result.data.values || [];
+
+    let entradas = 0;
+    let salidas = 0;
+    let ausencias = 0;
+    let totalAdelantos = 0;
+
+    for (const [fechaTexto, , tipo, detalle] of rows) {
+      const [dia, mesTexto, añoTexto] = fechaTexto.split("/");
+      const f = new Date(`${añoTexto}-${mesTexto}-${dia}`);
+      if (f.getMonth() !== mes || f.getFullYear() !== añoFinal) continue;
+
+      if (tipo === "Entrada") entradas++;
+      if (tipo === "Salida") salidas++;
+      if (tipo === "Ausencia") ausencias++;
+      if (tipo === "Adelanto") {
+        const match = detalle.match(/([\d,.]+)/);
+        if (match) totalAdelantos += parseFloat(match[1].replace(",", "."));
+      }
+    }
+
+    const meses = [
+      "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+      "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
+    ];
+
+    const nombreMes = meses[mes];
+    const mensaje = `📊 *Resumen mensual – ${nombreMes} ${añoFinal}*
+
+👷 *Empleado:* ${nombre}
+✅ *Entradas:* ${entradas}
+🔚 *Salidas:* ${salidas}
+🚫 *Ausencias:* ${ausencias}
+💰 *Adelantos:* ${totalAdelantos.toFixed(2)} €`;
+
+    await axios.post(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
+      chat_id: canalId,
+      text: mensaje,
+      parse_mode: "Markdown"
+    });
+
+    console.log(`Resumen mensual enviado para ${nombre}`);
+  } catch (err) {
+    console.error("Error al generar resumen mensual:", err.message);
+  }
+}
+
+// Programación automática el día 1 de cada mes a las 00:05
+cron.schedule("5 0 1 * *", async () => {
+  console.log("⏱ Ejecutando resumen mensual automático...");
+  for (const id in EMPLEADOS) {
+    await generarResumenMensual(EMPLEADOS[id]);
+  }
+});
 
 app.post("/", async (req, res) => {
   const msg = req.body.message;
@@ -125,6 +202,16 @@ app.post("/", async (req, res) => {
     });
 
     await guardarEnSheet(empleado, fecha, hora, "Ausencia", "No trabaja hoy");
+    return res.send("OK");
+  }
+
+  // Comando /resumen manual
+  if (texto === "/resumen") {
+    await generarResumenMensual(empleado);
+    await axios.post(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
+      chat_id: chatId,
+      text: "✅ Resumen mensual solicitado. Revisa el canal."
+    });
     return res.send("OK");
   }
 
