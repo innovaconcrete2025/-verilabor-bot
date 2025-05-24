@@ -127,3 +127,13 @@ async function generarResumenMensual(empleado, modo = "auto") {
     console.error("Error al generar resumen mensual:", err.message);
   }
 }
+
+// Ruta GET para evitar errores de Render
+app.get("/", (req, res) => {
+  res.send("✅ Verilabor bot está activo.");
+});
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+  console.log("Bot Verilabor con Google Sheets activo en puerto", PORT);
+});
