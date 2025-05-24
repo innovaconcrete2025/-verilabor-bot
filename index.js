@@ -304,15 +304,16 @@ if (texto === "🔚 salida") {
       chat_id: chatId,
       text: "📋 Elige una acción:",
       reply_markup: {
-        keyboard: [
-          [{ text: "🔛 Entrada", request_location: true }],
-          [{ text: "🔚 Salida", request_location: true }],
-          [{ text: "💰 Adelanto" }],
-          [{ text: "🚫 No trabajo hoy" }],
-          [{ text: "📊 Resumen" }]
-        ],
-        resize_keyboard: true
-      }
+  keyboard: [
+    [{ text: "🔛 Entrada" }],
+    [{ text: "🔚 Salida" }],
+    [{ text: "💰 Adelanto" }],
+    [{ text: "🚫 No trabajo hoy" }],
+    [{ text: "📊 Resumen" }]
+  ],
+  resize_keyboard: true
+}
+
     });
     return res.send("OK");
   }
