@@ -177,12 +177,17 @@ async function procesarFichaje(empleado, chatId, canalId, tipoFichaje) {
   await axios.post(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
     chat_id: chatId,
     text: `📍 Ahora envía tu ubicación para completar el fichaje de *${tipoFichaje}*`,
-    parse_mode: "Markdown",
-    reply_markup: {
-      keyboard: [[{ text: `📍 Enviar ubicación`, request_location: true }]],
-      resize_keyboard: true,
-      one_time_keyboard: true
-    }
+   reply_markup: {
+  keyboard: [
+    [{ text: "🔛 Entrada" }],
+    [{ text: "🔚 Salida" }],
+    [{ text: "💰 Adelanto" }],
+    [{ text: "🚫 No trabajo hoy" }],
+    [{ text: "📊 Resumen" }]
+  ],
+  resize_keyboard: true
+}
+
   });
 }
 
