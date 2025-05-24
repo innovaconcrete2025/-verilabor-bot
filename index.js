@@ -161,4 +161,24 @@ async function generarResumenMensual(empleado, modo = "auto") {
   } catch (err) {
     console.error("Error al generar resumen mensual:", err.message);
   }
+  // Ruta POST principal para recibir mensajes del bot
+app.post("/", async (req, res) => {
+  const msg = req.body.message;
+  if (!msg || msg.from.is_bot) return res.sendStatus(200);
+
+  const chatId = msg.chat.id;
+  await axios.post(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
+    chat_id: chatId,
+    text: "✅ El bot está funcionando correctamente. Usa /start para comenzar."
+  });
+
+  res.sendStatus(200);
+});
+
+// Inicializar el servidor web
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+  console.log(`Bot Verilabor activo en el puerto ${PORT}`);
+});
+  
 }
