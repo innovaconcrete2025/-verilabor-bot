@@ -121,8 +121,8 @@ async function generarResumenMensual(empleado, modo = "auto") {
       text: mensaje,
       parse_mode: "Markdown"
     });
-    // Guardar el resumen en la hoja de cálculo
-const resumenTexto = `📊 Resumen mensual – ${nombreMes} ${añoFinal}
+
+    const resumenTexto = `📊 Resumen mensual – ${nombreMes} ${añoFinal}
 👷 Empleado: ${nombre}
 📆 Días trabajados: ${diasTrabajados.size}
 ✅ Entradas: ${entradas}
@@ -130,17 +130,10 @@ const resumenTexto = `📊 Resumen mensual – ${nombreMes} ${añoFinal}
 🚫 Ausencias: ${ausencias}
 💰 Adelantos: ${totalAdelantos.toFixed(2)} €`;
 
-const fechaResumen = new Date().toLocaleDateString("es-ES");
-const horaResumen = new Date().toTimeString().split(" ")[0];
+    const fechaResumen = new Date().toLocaleDateString("es-ES");
+    const horaResumen = new Date().toTimeString().split(" ")[0];
 
-await sheets.spreadsheets.values.append({
-  spreadsheetId: sheetId,
-  range: "A1:D1",
-  valueInputOption: "USER_ENTERED",
-  requestBody: {
-    values: [[fechaResumen, horaResumen, "Resumen", resumenTexto]]
-  }
-});
+    await guardarEnSheet(empleado, fechaResumen, horaResumen, "Resumen", resumenTexto);
 
     console.log(`Resumen mensual (${modo}) enviado para ${nombre}`);
   } catch (err) {
@@ -154,19 +147,20 @@ cron.schedule("5 0 1 * *", async () => {
     await generarResumenMensual(EMPLEADOS[id], "auto");
   }
 });
+
 async function procesarFichaje(empleado, chatId, canalId, tipoFichaje) {
   const fechaObj = new Date();
   const fecha = fechaObj.toLocaleDateString("es-ES");
   const hora = fechaObj.toTimeString().split(" ")[0];
   const nombre = empleado.nombre;
 
+  await guardarEnSheet(empleado, fecha, hora, tipoFichaje, "-");
+
   const mensaje = `🕓 *${tipoFichaje} registrada*
 
 👷 *Empleado:* ${nombre}
 📅 *Fecha:* ${fecha}
 🕒 *Hora:* ${hora}`;
-
-  await guardarEnSheet(empleado, fecha, hora, tipoFichaje, "-");
 
   await axios.post(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
     chat_id: canalId,
@@ -177,17 +171,12 @@ async function procesarFichaje(empleado, chatId, canalId, tipoFichaje) {
   await axios.post(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
     chat_id: chatId,
     text: `📍 Ahora envía tu ubicación para completar el fichaje de *${tipoFichaje}*`,
-   reply_markup: {
-  keyboard: [
-    [{ text: "🔛 Entrada" }],
-    [{ text: "🔚 Salida" }],
-    [{ text: "💰 Adelanto" }],
-    [{ text: "🚫 No trabajo hoy" }],
-    [{ text: "📊 Resumen" }]
-  ],
-  resize_keyboard: true
-}
-
+    parse_mode: "Markdown",
+    reply_markup: {
+      keyboard: [[{ text: "📍 Enviar ubicación", request_location: true }]],
+      resize_keyboard: true,
+      one_time_keyboard: true
+    }
   });
 }
 
@@ -215,16 +204,16 @@ app.post("/", async (req, res) => {
     });
     return res.send("OK");
   }
- 
-  if (texto === "🔛 entrada") {
-  await procesarFichaje(empleado, chatId, canalId, "Entrada");
-  return res.send("OK");
-}
 
-if (texto === "🔚 salida") {
-  await procesarFichaje(empleado, chatId, canalId, "Salida");
-  return res.send("OK");
-}
+  if (texto === "🔛 entrada") {
+    await procesarFichaje(empleado, chatId, canalId, "Entrada");
+    return res.send("OK");
+  }
+
+  if (texto === "🔚 salida") {
+    await procesarFichaje(empleado, chatId, canalId, "Salida");
+    return res.send("OK");
+  }
 
   if (msg.reply_to_message && msg.reply_to_message.text.includes("💶 ¿Cuánto dinero necesitas?")) {
     const adelanto = texto;
@@ -249,13 +238,8 @@ if (texto === "🔚 salida") {
     const lat = msg.location.latitude;
     const lon = msg.location.longitude;
     const mapsLink = `https://maps.google.com/?q=${lat},${lon}`;
-    const mensajeOriginal = msg.reply_to_message?.text || "";
 
-    let tipo = "Ubicación";
-    if (mensajeOriginal.includes("🔛 Entrada")) tipo = "Entrada";
-    if (mensajeOriginal.includes("🔚 Salida")) tipo = "Salida";
-
-    const mensaje = `🕓 *${tipo} registrada*
+    const mensaje = `📍 *Ubicación registrada*
 
 👷 *Empleado:* ${nombre}
 📅 *Fecha:* ${fecha}
@@ -268,7 +252,7 @@ if (texto === "🔚 salida") {
       parse_mode: "Markdown"
     });
 
-    await guardarEnSheet(empleado, fecha, hora, tipo, mapsLink);
+    await guardarEnSheet(empleado, fecha, hora, "Ubicación", mapsLink);
     return res.send("OK");
   }
 
@@ -304,16 +288,15 @@ if (texto === "🔚 salida") {
       chat_id: chatId,
       text: "📋 Elige una acción:",
       reply_markup: {
-  keyboard: [
-    [{ text: "🔛 Entrada" }],
-    [{ text: "🔚 Salida" }],
-    [{ text: "💰 Adelanto" }],
-    [{ text: "🚫 No trabajo hoy" }],
-    [{ text: "📊 Resumen" }]
-  ],
-  resize_keyboard: true
-}
-
+        keyboard: [
+          [{ text: "🔛 Entrada" }],
+          [{ text: "🔚 Salida" }],
+          [{ text: "💰 Adelanto" }],
+          [{ text: "🚫 No trabajo hoy" }],
+          [{ text: "📊 Resumen" }]
+        ],
+        resize_keyboard: true
+      }
     });
     return res.send("OK");
   }
