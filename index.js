@@ -145,28 +145,28 @@ bot.onText(/📊 Resumen/, async (msg) => {
   let diasTrabajados = new Set();
 
   for (let i = 2; i < filas.length; i++) {
-    const [fechaF, , entrada, salida, , adelanto, ausencia] = filas[i];
-    try {
-      const parsedDate = new Date(fechaF);
-      if (isNaN(parsedDate)) continue;
-      const [añoF, mesF, diaF] = parsedDate.toISOString().split("T")[0].split("-");
-      if (parseInt(mesF) !== mesActual || parseInt(añoF) !== añoActual) continue;
-      const fechaKey = `${diaF}/${mesF}/${añoF}`;
+  const [fechaF, , entrada, salida, , adelanto, ausencia] = filas[i];
+  try {
+    const [diaF, mesF, añoF] = fechaF.split("/");
+    if (!diaF || !mesF || !añoF) continue;
 
-      if (entrada) entradas++, diasTrabajados.add(fechaKey);
-      if (salida) salidas++, diasTrabajados.add(fechaKey);
-      if (ausencia?.includes("🚫")) ausencias++;
-      if (adelanto) {
-        adelantos++;
-        const match = adelanto.match(/(\d{2}\/\d{2}\/\d{4})?.*?(\d+(?:[\.,]\d+)?)/);
-        const cantidad = match ? parseFloat(match[2].replace(",", ".")) : 0;
-        totalAdelanto += cantidad;
-        detalleAdelantos.push(`- ${fechaKey} → ${cantidad.toFixed(2)} €`);
-      }
-    } catch (e) {
-      continue;
+    if (parseInt(mesF) !== mesActual || parseInt(añoF) !== añoActual) continue;
+    const fechaKey = `${diaF}/${mesF}/${añoF}`;
+
+    if (entrada) entradas++, diasTrabajados.add(fechaKey);
+    if (salida) salidas++, diasTrabajados.add(fechaKey);
+    if (ausencia?.includes("🚫")) ausencias++;
+    if (adelanto) {
+      adelantos++;
+      const match = adelanto.match(/(\d{2}\/\d{2}\/\d{4})?.*?(\d+(?:[\.,]\d+)?)/);
+      const cantidad = match ? parseFloat(match[2].replace(",", ".")) : 0;
+      totalAdelanto += cantidad;
+      detalleAdelantos.push(`- ${fechaKey} → ${cantidad.toFixed(2)} €`);
     }
+  } catch (e) {
+    continue;
   }
+}
 
   const resumenTexto = `📊 *Resumen actual*\n\n✅ Entradas: ${entradas}\n🔚 Salidas: ${salidas}\n📅 Días trabajados: ${diasTrabajados.size}\n🚫 Ausencias: ${ausencias}\n💰 Adelantos:\n${detalleAdelantos.join("\n") || "-"}\n💶 Total: ${totalAdelanto.toFixed(2)} €`;
 
