@@ -66,8 +66,21 @@ bot.on("message", async (msg) => {
   const nombre = empleado.nombre;
   const canalId = empleado.canal_id;
   const texto = msg.text?.trim();
-  const fecha = new Date().toLocaleDateString("es-ES");
-  const hora = new Date().toTimeString().split(" ")[0];
+  const ahora = new Date();
+  const fecha = new Intl.DateTimeFormat("es-ES", {
+  timeZone: "Europe/Madrid",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit"
+}).format(ahora);
+
+const hora = new Intl.DateTimeFormat("es-ES", {
+  timeZone: "Europe/Madrid",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  hour12: false
+}).format(ahora);
 
   if (texto === "💰 Adelanto") {
     return bot.sendMessage(chatId, "💶 ¿Cuánto dinero necesitas?", {
