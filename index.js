@@ -43,22 +43,20 @@ async function guardarEnSheet(empleado, fecha, hora, tipo, detalle) {
   const nombre = empleado.nombre; // Aseguramos que el nombre esté disponible
 
   const row = {
-    Entrada: [fecha, hora, "🟢 Entrada", nombre, `Hora de entrada al trabajo`, "", "", ""],
-    Salida: [fecha, hora, "🔴 Salida", nombre, `Hora de salida del trabajo`, "", "", ""],
-    Ubicación: [fecha, hora, "📍 Ubicación", nombre, "Ubicación registrada", detalle, "", ""],
-    Adelanto: [fecha, hora, "💰 Adelanto", nombre, `Adelanto de ${detalle}`, "", "", ""],
-    Ausencia: [fecha, hora, "", nombre, detalle, "", "", ""]
+    Entrada: [fecha, hora, "🟢 Entrada registrada", nombre, `👷 Empleado: ${nombre}\n📅 Fecha: ${fecha}\n🕒 Hora: ${hora}`, "", "", ""],
+    Salida: [fecha, hora, "🔴 Salida registrada", nombre, `👷 Empleado: ${nombre}\n📅 Fecha: ${fecha}\n🕒 Hora: ${hora}`, "", "", ""],
+    Ubicación: [fecha, hora, "📍 Ubicación registrada", nombre, `👷 Empleado: ${nombre}\n📅 Fecha: ${fecha}\n🕒 Hora: ${hora}\n🌍 ${detalle}`, "", "", ""],
+    Adelanto: [fecha, hora, "💰 Adelanto", nombre, `👷 Empleado: ${nombre}\n📅 Fecha: ${fecha}\n🕒 Hora: ${hora}\n💰 Importe: ${detalle}`, "", "", ""],
+    Ausencia: [fecha, hora, "🚫 Ausencia registrada", nombre, `👷 Empleado: ${nombre}\n📅 Fecha: ${fecha}\n🕒 Hora: ${hora}\n📌 ${detalle}`, "", "", ""]
   }[tipo] || [fecha, hora, nombre, "Sin detalles", detalle, "", "", ""];
 
-  // Aseguramos que estamos insertando los datos correctamente en la hoja de Google Sheets
   await sheets.spreadsheets.values.append({
     spreadsheetId: empleado.sheet_id,
-    range: "A:H",  // Este es el rango adecuado para añadir en la fila 1 a 8
+    range: "A1:H1",  // Aseguramos que estamos añadiendo en la fila correcta
     valueInputOption: "USER_ENTERED",
     requestBody: { values: [row] }
   });
 }
-
 
 
 bot.onText(/\/start/, async (msg) => {
