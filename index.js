@@ -21,6 +21,13 @@ const auth = new google.auth.GoogleAuth({
 });
 const sheets = google.sheets({ version: "v4", auth });
 
+function getHoraMadrid() {
+  return new Date().toLocaleTimeString("es-ES", {
+    timeZone: "Europe/Madrid",
+    hour12: false
+  });
+}
+
 function mostrarMenu(chatId) {
   return bot.sendMessage(chatId, "📋 Elige una acción:", {
     reply_markup: {
@@ -67,7 +74,7 @@ bot.on("message", async (msg) => {
   const canalId = empleado.canal_id;
   const texto = msg.text?.trim();
   const fecha = new Date().toLocaleDateString("es-ES");
-  const hora = new Date().toTimeString().split(" ")[0];
+  const hora = getHoraMadrid();
 
   if (texto === "💰 Adelanto") {
     return bot.sendMessage(chatId, "💶 ¿Cuánto dinero necesitas?", {
@@ -120,7 +127,7 @@ bot.on("location", async (msg) => {
   const lon = msg.location.longitude;
   const mapsLink = `https://maps.google.com/?q=${lat},${lon}`;
   const fecha = new Date().toLocaleDateString("es-ES");
-  const hora = new Date().toTimeString().split(" ")[0];
+  const hora = getHoraMadrid();
   const nombre = empleado.nombre;
   const canalId = empleado.canal_id;
 
