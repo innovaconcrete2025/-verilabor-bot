@@ -23,45 +23,44 @@ const auth = new google.auth.GoogleAuth({
 });
 const sheets = google.sheets({ version: "v4", auth });
 
-function mostrarMenu(chatId) {
-  return bot.sendMessage(chatId, "📋 Elige una acción:", {
+function refrescarTeclado(chatId) {
+  return bot.sendMessage(chatId, "Acciones disponibles 👇", {
     reply_markup: {
-     keyboard: [
-  [{ text: "🟢 Entrada" }],
-  [{ text: "🔴 Salida" }],
-  [{ text: "💰 Adelanto" }],
-  [{ text: "🚫 No trabajo hoy" }],
-  [{ text: "📊 Resumen" }],
-  [{ text: "/ayuda" }]
-],
+      keyboard: [
+        [{ text: "🟢 Entrada" }],
+        [{ text: "🔴 Salida" }],
+        [{ text: "💰 Adelanto" }],
+        [{ text: "🚫 No trabajo hoy" }],
+        [{ text: "📊 Resumen" }],
+        [{ text: "/ayuda" }]
+      ],
       resize_keyboard: true
     }
   });
 }
 
 async function guardarEnSheet(empleado, fecha, hora, tipo, detalle) {
-  const nombre = empleado.nombre; // Aseguramos que el nombre esté disponible
-
   const row = {
-    Entrada: [fecha, hora, `🕓 🟢 Entrada registrada\n👷 Empleado: ${nombre}\n📅 Fecha: ${fecha}\n🕒 Hora: ${hora}`, "", "", "", "", ""],
-    Salida: [fecha, hora, `🕓 🔴 Salida registrada\n👷 Empleado: ${nombre}\n📅 Fecha: ${fecha}\n🕒 Hora: ${hora}`, "", "", "", "", ""],
-    Ubicación: [fecha, hora, `📍 Ubicación registrada\n👷 Empleado: ${nombre}\n📅 Fecha: ${fecha}\n🕒 Hora: ${hora}\n🌍 ${detalle}`, "", "", "", "", ""],
-    Adelanto: [fecha, hora, `💰 Adelanto\n👷 Empleado: ${nombre}\n📅 Fecha: ${fecha}\n🕒 Hora: ${hora}\n💰 Importe: ${detalle}`, "", "", "", "", ""],
-    Ausencia: [fecha, hora, `🚫 Ausencia registrada\n👷 Empleado: ${nombre}\n📅 Fecha: ${fecha}\n🕒 Hora: ${hora}\n📌 ${detalle}`, "", "", "", "", ""]
-  }[tipo] || [fecha, hora, nombre, "Sin detalles", detalle, "", "", ""];
+    Entrada: [fecha, hora, "🟢 Entrada", "", "", "", "", ""],
+    Salida: [fecha, hora, "", "🔴 Salida", "", "", "", ""],
+    Ubicación: [fecha, hora, "", "", detalle, "", "", ""],
+    Adelanto: [fecha, hora, "", "", "", detalle, "", ""],
+    Ausencia: [fecha, hora, "", "", "", "", detalle, ""],
+    Resumen: [fecha, hora, "", "", "", "", "", detalle]
+  }[tipo] || [fecha, hora, detalle, "", "", "", "", ""];
 
-  // Aseguramos que estamos añadiendo en la fila correcta
   await sheets.spreadsheets.values.append({
     spreadsheetId: empleado.sheet_id,
-    range: "A1:H1",  // Rango de fila donde vamos a añadir la información
+    range: "A1:H1",
     valueInputOption: "USER_ENTERED",
     requestBody: { values: [row] }
   });
 }
 
 bot.onText(/\/start/, async (msg) => {
-  await mostrarMenu(msg.chat.id);
+  await refrescarTeclado(msg.chat.id);
 });
+
 
 bot.on("message", async (msg) => {
   const chatId = msg.chat.id;
@@ -90,7 +89,10 @@ bot.on("message", async (msg) => {
     await guardarEnSheet(empleado, fecha, hora, "Adelanto", `${adelanto} €`);
     const mensaje = `💸 *He recibido un adelanto*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n💰 *Importe:* ${adelanto}€`;
     await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
-    return mostrarMenu(chatId);
+    await refrescarTeclado(chatId);
+    return await refrescarTeclado(chatId);
+
+ 
   }
 
   // Entrada / Salida
@@ -116,12 +118,27 @@ bot.on("message", async (msg) => {
     const mensaje = `🚫 *Aviso de ausencia*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n📌 Ha notificado que no trabajará hoy.`;
     await guardarEnSheet(empleado, fecha, hora, "Ausencia", mensaje);
     await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
-    return mostrarMenu(chatId);
+    await refrescarTeclado(chatId);
+
   }
 
-  // Mostrar menú por defecto
-  return mostrarMenu(chatId);
 });
+
+function esFechaValidaDelMes(fechaTexto, mesActual, añoActual) {
+  const partes = fechaTexto.split("/");
+  if (partes.length !== 3) return false;
+
+  const [dia, mes, año] = partes.map(Number);
+  if (!dia || !mes || !año) return false;
+
+  const fecha = new Date(año, mes - 1, dia);
+  return (
+    fecha instanceof Date &&
+    !isNaN(fecha) &&
+    fecha.getMonth() + 1 === mesActual &&
+    fecha.getFullYear() === añoActual
+  );
+}
 
 bot.onText(/📊 Resumen/, async (msg) => {
   const userId = msg.from.id;
@@ -152,22 +169,19 @@ bot.onText(/📊 Resumen/, async (msg) => {
   for (let i = 2; i < filas.length; i++) {
     const [fechaF, , entrada, salida, , adelanto, ausencia] = filas[i];
     try {
-      const [diaF, mesF, añoF] = fechaF.split("/");
-      if (!diaF || !mesF || !añoF) continue;
-
-      if (parseInt(mesF) !== mesActual || parseInt(añoF) !== añoActual) continue;
-      const fechaKey = `${diaF}/${mesF}/${añoF}`;
+    if (!esFechaValidaDelMes(fechaF, mesActual, añoActual)) continue;
+    const fechaKey = fechaF; // Ya está validada
 
       if (entrada) entradas++, diasTrabajados.add(fechaKey);
       if (salida) salidas++, diasTrabajados.add(fechaKey);
       if (ausencia?.includes("🚫")) ausencias++;
       if (adelanto) {
-        adelantos++;
-        const match = adelanto.match(/(\d{2}\/\d{2}\/d{4})?.*?(\d+(?:[\.,]\d+)?)/);
-        const cantidad = match ? parseFloat(match[2].replace(",", ".")) : 0;
-        totalAdelanto += cantidad;
-        detalleAdelantos.push(`- ${fechaKey} → ${cantidad.toFixed(2)} €`);
-      }
+  adelantos++;
+  const match = adelanto.match(/(\d+(?:[.,]\d+)?)/);
+  const cantidad = match ? parseFloat(match[1].replace(",", ".")) : 0;
+  totalAdelanto += cantidad;
+  detalleAdelantos.push(`- ${fechaKey} → ${cantidad.toFixed(2)} €`);
+}
     } catch (e) {
       continue;
     }
@@ -188,6 +202,7 @@ bot.onText(/📊 Resumen/, async (msg) => {
       values: [[fecha, hora, "", "", "", "", "", resumenTexto]]
     }
   });
+  await refrescarTeclado(msg.chat.id);
 });
 
 bot.on("location", async (msg) => {
@@ -211,7 +226,7 @@ bot.on("location", async (msg) => {
 
   const mensaje = `📍 *Ubicación registrada*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n🌍 [Ver ubicación](${mapsLink})`;
   await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
-  await mostrarMenu(chatId);
+  await refrescarTeclado(chatId);
   
 });
 bot.onText(/\/ayuda/, async (msg) => {
