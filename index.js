@@ -38,13 +38,21 @@ function mostrarMenu(chatId) {
 }
 
 async function guardarEnSheet(empleado, fecha, hora, tipo, detalle) {
+  const resumenTexto = {
+    Entrada: "🟢 Entrada registrada",
+    Salida: "🔴 Salida registrada",
+    Ubicación: `📍 Ubicación enviada: ${detalle}`,
+    Adelanto: `💰 Adelanto solicitado: ${detalle}`,
+    Resumen: detalle // ya viene con el texto adecuado
+  }[tipo] || detalle;
+
   const row = {
-    Entrada: [fecha, hora, "🟢 Entrada", "", "", "", ""],
-    Salida: [fecha, hora, "", "🔴 Salida", "", "", ""],
-    Ubicación: [fecha, hora, "", "", detalle, "", ""],
-    Adelanto: [fecha, hora, "", "", "", detalle, ""],
-    Resumen: [fecha, hora, "", "", "", "", detalle]
-  }[tipo] || [fecha, hora, detalle, "", "", "", ""];
+    Entrada: [fecha, hora, "🟢 Entrada", "", "", "", resumenTexto],
+    Salida: [fecha, hora, "", "🔴 Salida", "", "", resumenTexto],
+    Ubicación: [fecha, hora, "", "", detalle, "", resumenTexto],
+    Adelanto: [fecha, hora, "", "", "", detalle, resumenTexto],
+    Resumen: [fecha, hora, "", "", "", "", resumenTexto]
+  }[tipo] || [fecha, hora, detalle, "", "", "", resumenTexto];
 
   await sheets.spreadsheets.values.append({
     spreadsheetId: empleado.sheet_id,
