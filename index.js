@@ -39,6 +39,24 @@ function mostrarMenu(chatId) {
   });
 }
 
+function refrescarTeclado(chatId) {
+  return bot.sendMessage(chatId, ".", {
+    reply_markup: {
+      keyboard: [
+        [{ text: "🟢 Entrada" }],
+        [{ text: "🔴 Salida" }],
+        [{ text: "💰 Adelanto" }],
+        [{ text: "🚫 No trabajo hoy" }],
+        [{ text: "📊 Resumen" }],
+        [{ text: "/ayuda" }]
+      ],
+      resize_keyboard: true
+    }
+  }).then(msg => {
+    bot.deleteMessage(chatId, msg.message_id).catch(() => {});
+  });
+}
+
 async function guardarEnSheet(empleado, fecha, hora, tipo, detalle) {
   const row = {
     Entrada: [fecha, hora, "🟢 Entrada", "", "", "", "", ""],
@@ -88,6 +106,8 @@ bot.on("message", async (msg) => {
     await guardarEnSheet(empleado, fecha, hora, "Adelanto", `${adelanto} €`);
     const mensaje = `💸 *He recibido un adelanto*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n💰 *Importe:* ${adelanto}€`;
     await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
+    await refrescarTeclado(chatId);
+    
   }
 
   // Entrada / Salida
@@ -113,6 +133,8 @@ bot.on("message", async (msg) => {
     const mensaje = `🚫 *Aviso de ausencia*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n📌 Ha notificado que no trabajará hoy.`;
     await guardarEnSheet(empleado, fecha, hora, "Ausencia", mensaje);
     await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
+    await refrescarTeclado(chatId);
+
   }
 
 });
@@ -205,6 +227,7 @@ bot.on("location", async (msg) => {
 
   const mensaje = `📍 *Ubicación registrada*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n🌍 [Ver ubicación](${mapsLink})`;
   await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
+  await refrescarTeclado(chatId);
   
 });
 bot.onText(/\/ayuda/, async (msg) => {
