@@ -2,6 +2,7 @@
 const TelegramBot = require("node-telegram-bot-api");
 const { google } = require("googleapis");
 const { parse } = require("date-fns");
+const cron = require("node-cron");
 
 const TELEGRAM_TOKEN = process.env.TELEGRAM_TOKEN;
 const GOOGLE_CREDENTIALS = require(`/etc/secrets/${process.env.GOOGLE_CREDENTIALS_PATH}`);
@@ -135,15 +136,51 @@ bot.onText(/📊 Resumen/, async (msg) => {
 
   const canalId = empleado.canal_id;
   const sheetId = empleado.sheet_id;
-  const res = await sheets.spreadsheets.values.get({
+  const ahora = new Date();
+
+  const resumen = await generarResumen(empleado, ahora, "📊 *Resumen actual*");
+  await bot.sendMessage(canalId, resumen.mensaje, { parse_mode: "Markdown" });
+
+  await sheets.spreadsheets.values.append({
     spreadsheetId: sheetId,
+    range: "A1:H1",
+    valueInputOption: "USER_ENTERED",
+    requestBody: {
+      values: [[resumen.fecha, resumen.hora, "", "", "", "", "", resumen.mensaje]]
+    }
+  });
+});
+
+cron.schedule("55 23 28-31 * *", async () => {
+  const hoy = new Date();
+  const mañana = new Date(hoy);
+  mañana.setDate(hoy.getDate() + 1);
+  if (mañana.getDate() === 1) {
+    for (const id in EMPLEADOS) {
+      const empleado = EMPLEADOS[id];
+      const resumen = await generarResumen(empleado, hoy, "📊 *Resumen mensual*");
+      await bot.sendMessage(empleado.canal_id, resumen.mensaje, { parse_mode: "Markdown" });
+      await sheets.spreadsheets.values.append({
+        spreadsheetId: empleado.sheet_id,
+        range: "A1:H1",
+        valueInputOption: "USER_ENTERED",
+        requestBody: {
+          values: [[resumen.fecha, resumen.hora, "", "", "", "", "", resumen.mensaje]]
+        }
+      });
+    }
+  }
+});
+
+async function generarResumen(empleado, fechaReferencia, titulo) {
+  const res = await sheets.spreadsheets.values.get({
+    spreadsheetId: empleado.sheet_id,
     range: "A:H"
   });
 
   const filas = res.data.values || [];
-  const ahora = new Date();
-  const mesActual = ahora.getMonth() + 1;
-  const añoActual = ahora.getFullYear();
+  const mes = fechaReferencia.getMonth() + 1;
+  const año = fechaReferencia.getFullYear();
 
   let entradas = 0;
   let salidas = 0;
@@ -156,12 +193,10 @@ bot.onText(/📊 Resumen/, async (msg) => {
   for (let i = 2; i < filas.length; i++) {
     const [fechaF, , entrada, salida, , adelanto, ausencia] = filas[i];
     if (!fechaF) continue;
-
     const [añoF, mesF, diaF] = new Date(fechaF).toISOString().split("T")[0].split("-");
-    if (parseInt(mesF) !== mesActual || parseInt(añoF) !== añoActual) continue;
+    if (parseInt(mesF) !== mes || parseInt(añoF) !== año) continue;
 
     const fechaKey = `${diaF}/${mesF}/${añoF}`;
-
     if (entrada) {
       entradas++;
       diasTrabajados.add(fechaKey);
@@ -182,23 +217,14 @@ bot.onText(/📊 Resumen/, async (msg) => {
     }
   }
 
-  const resumenTexto = `📊 *Resumen actual*\n\n👷 *Empleado:* ${empleado.nombre}\n📅 *Mes:* ${ahora.toLocaleDateString("es-ES", { month: "long", year: "numeric" })}
-
-✅ *Entradas:* ${entradas}
-🔚 *Salidas:* ${salidas}
-📅 *Días trabajados:* ${diasTrabajados.size}
-🚫 *Ausencias:* ${ausencias}
-💰 *Adelantos:*\n${detalleAdelantos.join("\n")}
-💶 *Total:* ${totalAdelanto.toFixed(2)} €`;
-
-  await bot.sendMessage(canalId, resumenTexto, { parse_mode: "Markdown" });
+  const mensaje = `${titulo}\n\n✅ Entradas: ${entradas}\n🔚 Salidas: ${salidas}\n📅 Días trabajados: ${diasTrabajados.size}\n🚫 Ausencias: ${ausencias}\n💰 Adelantos:\n${detalleAdelantos.join("\n") || "-"}\n💶 Total: ${totalAdelanto.toFixed(2)} €`;
 
   const fecha = new Intl.DateTimeFormat("es-ES", {
     timeZone: "Europe/Madrid",
     year: "numeric",
     month: "2-digit",
     day: "2-digit"
-  }).format(ahora);
+  }).format(fechaReferencia);
 
   const hora = new Intl.DateTimeFormat("es-ES", {
     timeZone: "Europe/Madrid",
@@ -206,17 +232,10 @@ bot.onText(/📊 Resumen/, async (msg) => {
     minute: "2-digit",
     second: "2-digit",
     hour12: false
-  }).format(ahora);
+  }).format(fechaReferencia);
 
-  await sheets.spreadsheets.values.append({
-    spreadsheetId: sheetId,
-    range: "A1:H1",
-    valueInputOption: "USER_ENTERED",
-    requestBody: {
-      values: [[fecha, hora, "", "", "", "", "", resumenTexto.replace(/\n/g, "\n")]]
-    }
-  });
-});
+  return { mensaje, fecha, hora };
+}
 
 bot.on("location", async (msg) => {
   const chatId = msg.chat.id;
