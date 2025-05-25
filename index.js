@@ -8,7 +8,7 @@ const GOOGLE_CREDENTIALS = require(`/etc/secrets/${process.env.GOOGLE_CREDENTIAL
 const EMPLEADOS = {
   7094234357: {
     nombre: "Ionut Nicolae",
-    canal_id: "-1002533505465",
+    canal_id: "-1002697433981",
     sheet_id: "1MuXZKkT-kzg9Xd42jw2W-mKo7SSSkcl8nt1CbRbUW_E"
   }
 };
