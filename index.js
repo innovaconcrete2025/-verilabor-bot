@@ -40,13 +40,14 @@ function refrescarTeclado(chatId) {
 }
 
 async function guardarEnSheet(empleado, fecha, hora, tipo, detalle) {
+  const nombre = empleado.nombre; // Aseguramos que el nombre esté disponible aquí
+
   const row = {
-    Entrada: [fecha, hora, "🟢 Entrada", nombre, `Hora de entrada al trabajo`, "", "", ""],
-    Salida: [fecha, hora, "🔴 Salida", nombre, `Hora de salida del trabajo`, "", "", ""],
+    Entrada: [fecha, hora, "🟢 Entrada", nombre, "Hora de entrada al trabajo", "", "", ""],
+    Salida: [fecha, hora, "🔴 Salida", nombre, "Hora de salida del trabajo", "", "", ""],
     Ubicación: [fecha, hora, "📍 Ubicación", nombre, "Ubicación registrada", detalle, "", ""],
     Adelanto: [fecha, hora, "💰 Adelanto", nombre, `Adelanto de ${detalle}`, "", "", ""],
-    Ausencia: [fecha, hora, "", "", "", "", detalle, ""],
-    Resumen: [fecha, hora, "", "", "", "", "", detalle]
+    Ausencia: [fecha, hora, "", nombre, detalle, "", "", ""]
   }[tipo] || [fecha, hora, nombre, "Sin detalles", detalle, "", "", ""];
 
   await sheets.spreadsheets.values.append({
@@ -56,6 +57,7 @@ async function guardarEnSheet(empleado, fecha, hora, tipo, detalle) {
     requestBody: { values: [row] }
   });
 }
+
 
 bot.onText(/\/start/, async (msg) => {
   await refrescarTeclado(msg.chat.id);
