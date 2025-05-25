@@ -88,7 +88,6 @@ bot.on("message", async (msg) => {
     await guardarEnSheet(empleado, fecha, hora, "Adelanto", `${adelanto} €`);
     const mensaje = `💸 *He recibido un adelanto*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n💰 *Importe:* ${adelanto}€`;
     await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
-    return mostrarMenu(chatId);
   }
 
   // Entrada / Salida
@@ -114,7 +113,6 @@ bot.on("message", async (msg) => {
     const mensaje = `🚫 *Aviso de ausencia*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n📌 Ha notificado que no trabajará hoy.`;
     await guardarEnSheet(empleado, fecha, hora, "Ausencia", mensaje);
     await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
-    return mostrarMenu(chatId);
   }
 
 });
@@ -207,7 +205,6 @@ bot.on("location", async (msg) => {
 
   const mensaje = `📍 *Ubicación registrada*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n🌍 [Ver ubicación](${mapsLink})`;
   await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
-  await mostrarMenu(chatId);
   
 });
 bot.onText(/\/ayuda/, async (msg) => {
