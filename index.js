@@ -124,6 +124,22 @@ bot.on("message", async (msg) => {
 
 });
 
+function esFechaValidaDelMes(fechaTexto, mesActual, añoActual) {
+  const partes = fechaTexto.split("/");
+  if (partes.length !== 3) return false;
+
+  const [dia, mes, año] = partes.map(Number);
+  if (!dia || !mes || !año) return false;
+
+  const fecha = new Date(año, mes - 1, dia);
+  return (
+    fecha instanceof Date &&
+    !isNaN(fecha) &&
+    fecha.getMonth() + 1 === mesActual &&
+    fecha.getFullYear() === añoActual
+  );
+}
+
 bot.onText(/📊 Resumen/, async (msg) => {
   const userId = msg.from.id;
   const empleado = EMPLEADOS[userId];
@@ -153,11 +169,8 @@ bot.onText(/📊 Resumen/, async (msg) => {
   for (let i = 2; i < filas.length; i++) {
     const [fechaF, , entrada, salida, , adelanto, ausencia] = filas[i];
     try {
-      const [diaF, mesF, añoF] = fechaF.split("/");
-      if (!diaF || !mesF || !añoF) continue;
-
-      if (parseInt(mesF) !== mesActual || parseInt(añoF) !== añoActual) continue;
-      const fechaKey = `${diaF}/${mesF}/${añoF}`;
+    if (!esFechaValidaDelMes(fechaF, mesActual, añoActual)) continue;
+    const fechaKey = fechaF; // Ya está validada
 
       if (entrada) entradas++, diasTrabajados.add(fechaKey);
       if (salida) salidas++, diasTrabajados.add(fechaKey);
