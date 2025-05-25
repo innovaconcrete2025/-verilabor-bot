@@ -23,24 +23,8 @@ const auth = new google.auth.GoogleAuth({
 });
 const sheets = google.sheets({ version: "v4", auth });
 
-function mostrarMenu(chatId) {
-  return bot.sendMessage(chatId, "📋 Elige una acción:", {
-    reply_markup: {
-     keyboard: [
-  [{ text: "🟢 Entrada" }],
-  [{ text: "🔴 Salida" }],
-  [{ text: "💰 Adelanto" }],
-  [{ text: "🚫 No trabajo hoy" }],
-  [{ text: "📊 Resumen" }],
-  [{ text: "/ayuda" }]
-],
-      resize_keyboard: true
-    }
-  });
-}
-
 function refrescarTeclado(chatId) {
-  return bot.sendMessage(chatId, ".", {
+  return bot.sendMessage(chatId, "Acciones disponibles 👇", {
     reply_markup: {
       keyboard: [
         [{ text: "🟢 Entrada" }],
@@ -52,8 +36,6 @@ function refrescarTeclado(chatId) {
       ],
       resize_keyboard: true
     }
-  }).then(msg => {
-    bot.deleteMessage(chatId, msg.message_id).catch(() => {});
   });
 }
 
@@ -107,6 +89,7 @@ bot.on("message", async (msg) => {
     const mensaje = `💸 *He recibido un adelanto*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n💰 *Importe:* ${adelanto}€`;
     await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
     await refrescarTeclado(chatId);
+
     
   }
 
