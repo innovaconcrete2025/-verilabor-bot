@@ -40,18 +40,20 @@ function mostrarMenu(chatId) {
 }
 
 async function guardarEnSheet(empleado, fecha, hora, tipo, detalle) {
-  const row = {
-    Entrada: [fecha, hora, "🟢 Entrada", "", "", "", "", ""],
-    Salida: [fecha, hora, "", "🔴 Salida", "", "", "", ""],
-    Ubicación: [fecha, hora, "", "", detalle, "", "", ""],
-    Adelanto: [fecha, hora, "", "", "", detalle, "", ""],
-    Ausencia: [fecha, hora, "", "", "", "", detalle, ""],
-    Resumen: [fecha, hora, "", "", "", "", "", detalle]
-  }[tipo] || [fecha, hora, detalle, "", "", "", "", ""];
+  const nombre = empleado.nombre; // Aseguramos que el nombre esté disponible
 
+  const row = {
+    Entrada: [fecha, hora, `🕓 🟢 Entrada registrada\n👷 Empleado: ${nombre}\n📅 Fecha: ${fecha}\n🕒 Hora: ${hora}`, "", "", "", "", ""],
+    Salida: [fecha, hora, `🕓 🔴 Salida registrada\n👷 Empleado: ${nombre}\n📅 Fecha: ${fecha}\n🕒 Hora: ${hora}`, "", "", "", "", ""],
+    Ubicación: [fecha, hora, `📍 Ubicación registrada\n👷 Empleado: ${nombre}\n📅 Fecha: ${fecha}\n🕒 Hora: ${hora}\n🌍 ${detalle}`, "", "", "", "", ""],
+    Adelanto: [fecha, hora, `💰 Adelanto\n👷 Empleado: ${nombre}\n📅 Fecha: ${fecha}\n🕒 Hora: ${hora}\n💰 Importe: ${detalle}`, "", "", "", "", ""],
+    Ausencia: [fecha, hora, `🚫 Ausencia registrada\n👷 Empleado: ${nombre}\n📅 Fecha: ${fecha}\n🕒 Hora: ${hora}\n📌 ${detalle}`, "", "", "", "", ""]
+  }[tipo] || [fecha, hora, nombre, "Sin detalles", detalle, "", "", ""];
+
+  // Aseguramos que estamos añadiendo en la fila correcta
   await sheets.spreadsheets.values.append({
     spreadsheetId: empleado.sheet_id,
-    range: "A1:H1",
+    range: "A1:H1",  // Rango de fila donde vamos a añadir la información
     valueInputOption: "USER_ENTERED",
     requestBody: { values: [row] }
   });
