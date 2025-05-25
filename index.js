@@ -67,18 +67,19 @@ bot.on("message", async (msg) => {
   const nombre = empleado.nombre;
   const canalId = empleado.canal_id;
   const texto = msg.text?.trim();
-  if (texto === "📊 Resumen") return;
 
   const ahora = new Date();
   const fecha = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid" }).format(ahora);
   const hora = ahora.toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour12: false });
 
+  // Comando Adelanto (parte 1)
   if (texto === "💰 Adelanto") {
     return bot.sendMessage(chatId, "💶 ¿Cuánto dinero necesitas?", {
       reply_markup: { force_reply: true }
     });
   }
 
+  // Respuesta a solicitud de adelanto (parte 2)
   if (msg.reply_to_message?.text.includes("💶 ¿Cuánto dinero necesitas?")) {
     const adelanto = texto;
     await guardarEnSheet(empleado, fecha, hora, "Adelanto", `${adelanto} €`);
@@ -87,12 +88,14 @@ bot.on("message", async (msg) => {
     return mostrarMenu(chatId);
   }
 
+  // Entrada / Salida
   if (texto === "🟢 Entrada" || texto === "🔴 Salida") {
     const tipo = texto.includes("Entrada") ? "Entrada" : "Salida";
     const icono = tipo === "Entrada" ? "🟢" : "🔴";
     await guardarEnSheet(empleado, fecha, hora, tipo, `${icono} ${tipo}`);
     const mensaje = `🕓 *${icono} ${tipo} registrada*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}`;
     await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
+
     return bot.sendMessage(chatId, `📍 Ahora envía tu ubicación para completar el fichaje de *${tipo}*`, {
       parse_mode: "Markdown",
       reply_markup: {
@@ -103,12 +106,16 @@ bot.on("message", async (msg) => {
     });
   }
 
+  // Ausencia
   if (texto === "🚫 No trabajo hoy") {
     await guardarEnSheet(empleado, fecha, hora, "Ausencia", "🚫 No trabaja hoy");
     const mensaje = `🚫 *Aviso de ausencia*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n📌 Ha notificado que no trabajará hoy.`;
     await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
     return mostrarMenu(chatId);
   }
+
+  // Mostrar menú por defecto
+  return mostrarMenu(chatId);
 });
 
 bot.onText(/📊 Resumen/, async (msg) => {
