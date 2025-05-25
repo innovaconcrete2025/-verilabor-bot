@@ -90,8 +90,9 @@ bot.on("message", async (msg) => {
     const mensaje = `💸 *He recibido un adelanto*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n💰 *Importe:* ${adelanto}€`;
     await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
     await refrescarTeclado(chatId);
+    return await refrescarTeclado(chatId);
 
-    
+ 
   }
 
   // Entrada / Salida
@@ -188,6 +189,7 @@ bot.onText(/📊 Resumen/, async (msg) => {
       values: [[fecha, hora, "", "", "", "", "", resumenTexto]]
     }
   });
+  await refrescarTeclado(msg.chat.id);
 });
 
 bot.on("location", async (msg) => {
