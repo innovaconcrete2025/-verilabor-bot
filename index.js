@@ -36,27 +36,32 @@ function mostrarMenu(chatId) {
     }
   });
 }
-
 async function guardarEnSheet(empleado, fecha, hora, tipo, detalle) {
-  const resumenTexto = {
-    Entrada: "🟢 Entrada registrada",
-    Salida: "🔴 Salida registrada",
-    Ubicación: `📍 Ubicación enviada: ${detalle}`,
-    Adelanto: `💰 Adelanto solicitado: ${detalle}`,
-    Resumen: detalle // ya viene con el texto adecuado
-  }[tipo] || detalle;
+  const nombre = empleado.nombre;
 
+  // Generar mensaje de resumen tipo canal (solo para ausencias)
+  const resumenCompleto = (tipo === "Resumen" && detalle.includes("🚫"))
+    ? `🚫 *Aviso de ausencia*\n👷 Empleado: ${nombre}\n📅 Fecha: ${fecha}\n🕒 Hora: ${hora}\n📌 Ha notificado que no trabajará hoy.`
+    : {
+        Entrada: "🟢 Entrada registrada",
+        Salida: "🔴 Salida registrada",
+        Ubicación: `📍 Ubicación enviada: ${detalle}`,
+        Adelanto: `💰 Adelanto solicitado: ${detalle}`,
+        Resumen: detalle // para otros tipos de resumen
+      }[tipo] || detalle;
+
+  // Fila de datos con resumen textual al final
   const row = {
-    Entrada: [fecha, hora, "🟢 Entrada", "", "", "", resumenTexto],
-    Salida: [fecha, hora, "", "🔴 Salida", "", "", resumenTexto],
-    Ubicación: [fecha, hora, "", "", detalle, "", resumenTexto],
-    Adelanto: [fecha, hora, "", "", "", detalle, resumenTexto],
-    Resumen: [fecha, hora, "", "", "", "", resumenTexto]
-  }[tipo] || [fecha, hora, detalle, "", "", "", resumenTexto];
+    Entrada: [fecha, hora, "🟢 Entrada", "", "", "", "", resumenCompleto],
+    Salida: [fecha, hora, "", "🔴 Salida", "", "", "", resumenCompleto],
+    Ubicación: [fecha, hora, "", "", detalle, "", "", resumenCompleto],
+    Adelanto: [fecha, hora, "", "", "", detalle, "", resumenCompleto],
+    Resumen: [fecha, hora, "", "", "", "", "🚫 No trabaja hoy", resumenCompleto]
+  }[tipo] || [fecha, hora, detalle, "", "", "", "", resumenCompleto];
 
   await sheets.spreadsheets.values.append({
     spreadsheetId: empleado.sheet_id,
-    range: "A1:G1",
+    range: "A1:H1",
     valueInputOption: "USER_ENTERED",
     requestBody: { values: [row] }
   });
