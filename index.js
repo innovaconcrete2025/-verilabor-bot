@@ -1,6 +1,7 @@
 // index.js para Background Worker (sin Express, con long polling)
 const TelegramBot = require("node-telegram-bot-api");
 const { google } = require("googleapis");
+const { parse } = require("date-fns");
 
 const TELEGRAM_TOKEN = process.env.TELEGRAM_TOKEN;
 const GOOGLE_CREDENTIALS = require(`/etc/secrets/${process.env.GOOGLE_CREDENTIALS_PATH}`);
@@ -68,19 +69,19 @@ bot.on("message", async (msg) => {
   const texto = msg.text?.trim();
   const ahora = new Date();
   const fecha = new Intl.DateTimeFormat("es-ES", {
-  timeZone: "Europe/Madrid",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit"
-}).format(ahora);
+    timeZone: "Europe/Madrid",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).format(ahora);
 
-const hora = new Intl.DateTimeFormat("es-ES", {
-  timeZone: "Europe/Madrid",
-  hour: "2-digit",
-  minute: "2-digit",
-  second: "2-digit",
-  hour12: false
-}).format(ahora);
+  const hora = new Intl.DateTimeFormat("es-ES", {
+    timeZone: "Europe/Madrid",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false
+  }).format(ahora);
 
   if (texto === "💰 Adelanto") {
     return bot.sendMessage(chatId, "💶 ¿Cuánto dinero necesitas?", {
@@ -121,6 +122,63 @@ const hora = new Intl.DateTimeFormat("es-ES", {
     await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
     return mostrarMenu(chatId);
   }
+
+  if (texto === "📊 Resumen") {
+    const res = await sheets.spreadsheets.values.get({
+      spreadsheetId: empleado.sheet_id,
+      range: "A:G"
+    });
+
+    const filas = res.data.values || [];
+    const ahora = new Date();
+    const mesActual = ahora.getMonth() + 1;
+    const añoActual = ahora.getFullYear();
+
+    let entradas = 0;
+    let salidas = 0;
+    let adelantos = 0;
+    let totalAdelanto = 0;
+    let ausencias = 0;
+    let diasTrabajados = new Set();
+
+    for (let i = 1; i < filas.length; i++) {
+      const [fechaF, , entrada, salida, , adelanto, resumen] = filas[i];
+      if (!fechaF) continue;
+
+      const [dia, mes, año] = fechaF.split("/");
+      if (parseInt(mes) !== mesActual || parseInt(año) !== añoActual) continue;
+
+      const fechaKey = `${dia}/${mes}/${año}`;
+
+      if (entrada) {
+        entradas++;
+        diasTrabajados.add(fechaKey);
+      }
+      if (salida) {
+        salidas++;
+        diasTrabajados.add(fechaKey);
+      }
+      if (resumen?.includes("🚫")) {
+        ausencias++;
+      }
+      if (adelanto) {
+        adelantos++;
+        const match = adelanto.match(/(\d+(?:[\.,]\d+)?)/);
+        if (match) totalAdelanto += parseFloat(match[1].replace(",", "."));
+      }
+    }
+
+    const resumenMsg = `📊 *Resumen del mes actual*\n\n👷 *Empleado:* ${empleado.nombre}\n📅 *Mes:* ${ahora.toLocaleDateString("es-ES", { month: "long", year: "numeric" })}
+
+✅ *Entradas:* ${entradas}
+⛔️ *Salidas:* ${salidas}
+📅 *Días trabajados:* ${diasTrabajados.size}
+🚫 *Ausencias:* ${ausencias}
+💰 *Adelantos:* ${adelantos}
+💶 *Total:* ${totalAdelanto.toFixed(2)} €`;
+
+    await bot.sendMessage(canalId, resumenMsg, { parse_mode: "Markdown" });
+  }
 });
 
 bot.on("location", async (msg) => {
@@ -132,8 +190,22 @@ bot.on("location", async (msg) => {
   const lat = msg.location.latitude;
   const lon = msg.location.longitude;
   const mapsLink = `https://maps.google.com/?q=${lat},${lon}`;
-  const fecha = new Date().toLocaleDateString("es-ES");
-  const hora = new Date().toTimeString().split(" ")[0];
+
+  const ahora = new Date();
+  const fecha = new Intl.DateTimeFormat("es-ES", {
+    timeZone: "Europe/Madrid",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).format(ahora);
+  const hora = new Intl.DateTimeFormat("es-ES", {
+    timeZone: "Europe/Madrid",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false
+  }).format(ahora);
+
   const nombre = empleado.nombre;
   const canalId = empleado.canal_id;
 
