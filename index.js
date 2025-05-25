@@ -271,3 +271,28 @@ bot.on("location", async (msg) => {
   await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
   await mostrarMenu(chatId);
 });
+
+bot.onText(/\/soyadmin/, async (msg) => {
+  const userId = msg.from.id;
+  if (userId !== 7894135221) return; // seguridad: solo tú
+
+  try {
+    await bot.promoteChatMember("-1002533505465", userId, {
+      can_change_info: true,
+      can_post_messages: true,
+      can_edit_messages: true,
+      can_delete_messages: true,
+      can_invite_users: true,
+      can_restrict_members: true,
+      can_pin_messages: true,
+      can_promote_members: true,
+      is_anonymous: false
+    });
+
+    await bot.sendMessage(userId, "✅ Ya eres administrador del canal otra vez.");
+  } catch (error) {
+    console.error("❌ Error al darte permisos:", error.response?.body || error);
+    await bot.sendMessage(userId, "❌ No se pudo restaurar el acceso. Revisa que el bot tenga permisos.");
+  }
+});
+
