@@ -117,8 +117,6 @@ bot.on("message", async (msg) => {
     return mostrarMenu(chatId);
   }
 
-  // Mostrar menú por defecto
-  return mostrarMenu(chatId);
 });
 
 bot.onText(/📊 Resumen/, async (msg) => {
