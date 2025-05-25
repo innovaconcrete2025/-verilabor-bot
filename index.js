@@ -26,13 +26,14 @@ const sheets = google.sheets({ version: "v4", auth });
 function mostrarMenu(chatId) {
   return bot.sendMessage(chatId, "📋 Elige una acción:", {
     reply_markup: {
-      keyboard: [
-        [{ text: "🟢 Entrada" }],
-        [{ text: "🔴 Salida" }],
-        [{ text: "💰 Adelanto" }],
-        [{ text: "🚫 No trabajo hoy" }],
-        [{ text: "📊 Resumen" }]
-      ],
+     keyboard: [
+  [{ text: "🟢 Entrada" }],
+  [{ text: "🔴 Salida" }],
+  [{ text: "💰 Adelanto" }],
+  [{ text: "🚫 No trabajo hoy" }],
+  [{ text: "📊 Resumen" }],
+  [{ text: "/ayuda" }]
+],
       resize_keyboard: true
     }
   });
