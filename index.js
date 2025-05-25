@@ -108,11 +108,11 @@ bot.on("message", async (msg) => {
 
   // Ausencia
   if (texto === "🚫 No trabajo hoy") {
-    await guardarEnSheet(empleado, fecha, hora, "Ausencia", "🚫 No trabaja hoy");
-    const mensaje = `🚫 *Aviso de ausencia*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n📌 Ha notificado que no trabajará hoy.`;
-    await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
-    return mostrarMenu(chatId);
-  }
+  const mensaje = `🚫 *Aviso de ausencia*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n📌 Ha notificado que no trabajará hoy.`;
+  await guardarEnSheet(empleado, fecha, hora, "Ausencia", mensaje);
+  await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
+  return mostrarMenu(chatId);
+}
 
   // Mostrar menú por defecto
   return mostrarMenu(chatId);
