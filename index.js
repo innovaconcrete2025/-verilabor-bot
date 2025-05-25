@@ -1,5 +1,5 @@
-const express = require("express");
-const axios = require("axios");
+// index.js para Background Worker (sin Express, con long polling)
+const TelegramBot = require("node-telegram-bot-api");
 const { google } = require("googleapis");
 
 const TELEGRAM_TOKEN = process.env.TELEGRAM_TOKEN;
@@ -13,14 +13,28 @@ const EMPLEADOS = {
   }
 };
 
+const bot = new TelegramBot(TELEGRAM_TOKEN, { polling: true });
+
 const auth = new google.auth.GoogleAuth({
   credentials: GOOGLE_CREDENTIALS,
   scopes: ["https://www.googleapis.com/auth/spreadsheets"]
 });
 const sheets = google.sheets({ version: "v4", auth });
 
-const app = express();
-app.use(express.json());
+function mostrarMenu(chatId) {
+  return bot.sendMessage(chatId, "📋 Elige una acción:", {
+    reply_markup: {
+      keyboard: [
+        [{ text: "🟢 Entrada" }],
+        [{ text: "🔴 Salida" }],
+        [{ text: "💰 Adelanto" }],
+        [{ text: "🚫 No trabajo hoy" }],
+        [{ text: "📊 Resumen" }]
+      ],
+      resize_keyboard: true
+    }
+  });
+}
 
 async function guardarEnSheet(empleado, fecha, hora, tipo, detalle) {
   const row = {
@@ -39,144 +53,80 @@ async function guardarEnSheet(empleado, fecha, hora, tipo, detalle) {
   });
 }
 
-async function mostrarMenu(chatId) {
-  await axios.post(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
-    chat_id: chatId,
-    text: "📋 Elige una acción:",
-    reply_markup: {
-      keyboard: [
-        [{ text: "🟢 Entrada" }],
-        [{ text: "🔴 Salida" }],
-        [{ text: "💰 Adelanto" }],
-        [{ text: "🚫 No trabajo hoy" }],
-        [{ text: "📊 Resumen" }]
-      ],
-      resize_keyboard: true
-    }
-  });
-}
+bot.onText(/\/start|📊 Resumen/, async (msg) => {
+  await mostrarMenu(msg.chat.id);
+});
 
-async function procesarFichaje(empleado, chatId, canalId, tipo) {
-  const fecha = new Date().toLocaleDateString("es-ES");
-  const hora = new Date().toTimeString().split(" ")[0];
-  const nombre = empleado.nombre;
-  const icono = tipo === "Entrada" ? "🟢" : "🔴";
-
-  await guardarEnSheet(empleado, fecha, hora, tipo, `${icono} ${tipo}`);
-
-  const mensaje = `🕓 *${icono} ${tipo} registrada*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}`;
-
-  await axios.post(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
-    chat_id: canalId,
-    text: mensaje,
-    parse_mode: "Markdown"
-  });
-
-  await axios.post(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
-    chat_id: chatId,
-    text: `📍 Ahora envía tu ubicación para completar el fichaje de *${tipo}*`,
-    parse_mode: "Markdown",
-    reply_markup: {
-      keyboard: [[{ text: "📍 Enviar ubicación", request_location: true }]],
-      resize_keyboard: true,
-      one_time_keyboard: true
-    }
-  });
-}
-
-app.post("/", async (req, res) => {
-  const msg = req.body.message;
-  if (!msg || msg.from.is_bot) return res.sendStatus(200);
-
+bot.on("message", async (msg) => {
   const chatId = msg.chat.id;
   const userId = msg.from.id;
   const empleado = EMPLEADOS[userId];
-  if (!empleado) return res.send("Usuario no autorizado");
+  if (!empleado || msg.from.is_bot) return;
 
-  const texto = msg.text ? msg.text.trim().toLowerCase() : "";
+  const nombre = empleado.nombre;
+  const canalId = empleado.canal_id;
+  const texto = msg.text?.trim();
   const fecha = new Date().toLocaleDateString("es-ES");
   const hora = new Date().toTimeString().split(" ")[0];
-  const canalId = empleado.canal_id;
-  const nombre = empleado.nombre;
 
-  if (texto === "/start" || texto === "📊 resumen") {
-    await mostrarMenu(chatId);
-    return res.send("OK");
-  }
-
-  if (texto === "💰 adelanto") {
-    await axios.post(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
-      chat_id: chatId,
-      text: "💶 ¿Cuánto dinero necesitas?",
+  if (texto === "💰 Adelanto") {
+    return bot.sendMessage(chatId, "💶 ¿Cuánto dinero necesitas?", {
       reply_markup: { force_reply: true }
     });
-    return res.send("OK");
   }
 
   if (msg.reply_to_message?.text.includes("💶 ¿Cuánto dinero necesitas?")) {
-    const importe = texto;
-    await guardarEnSheet(empleado, fecha, hora, "Adelanto", `${importe} €`);
+    const adelanto = texto;
+    await guardarEnSheet(empleado, fecha, hora, "Adelanto", `${adelanto} €`);
 
-    const mensaje = `💸 *He recibido un adelanto*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n💰 *Importe:* ${importe}€`;
+    const mensaje = `💸 *He recibido un adelanto*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n💰 *Importe:* ${adelanto}€`;
+    await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
+    return mostrarMenu(chatId);
+  }
 
-    await axios.post(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
-      chat_id: canalId,
-      text: mensaje,
-      parse_mode: "Markdown"
+  if (texto === "🟢 Entrada" || texto === "🔴 Salida") {
+    const tipo = texto.includes("Entrada") ? "Entrada" : "Salida";
+    const icono = tipo === "Entrada" ? "🟢" : "🔴";
+    await guardarEnSheet(empleado, fecha, hora, tipo, `${icono} ${tipo}`);
+
+    const mensaje = `🕓 *${icono} ${tipo} registrada*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}`;
+    await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
+
+    return bot.sendMessage(chatId, `📍 Ahora envía tu ubicación para completar el fichaje de *${tipo}*`, {
+      parse_mode: "Markdown",
+      reply_markup: {
+        keyboard: [[{ text: "📍 Enviar ubicación", request_location: true }]],
+        resize_keyboard: true,
+        one_time_keyboard: true
+      }
     });
-
-    await mostrarMenu(chatId);
-    return res.send("OK");
   }
 
-  if (texto === "🟢 entrada") {
-    await procesarFichaje(empleado, chatId, canalId, "Entrada");
-    return res.send("OK");
-  }
-
-  if (texto === "🔴 salida") {
-    await procesarFichaje(empleado, chatId, canalId, "Salida");
-    return res.send("OK");
-  }
-
-  if (texto === "🚫 no trabajo hoy") {
+  if (texto === "🚫 No trabajo hoy") {
     await guardarEnSheet(empleado, fecha, hora, "Resumen", "🚫 No trabaja hoy");
-
     const mensaje = `🚫 *Aviso de ausencia*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n📌 Ha notificado que no trabajará hoy.`;
-
-    await axios.post(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
-      chat_id: canalId,
-      text: mensaje,
-      parse_mode: "Markdown"
-    });
-
-    await mostrarMenu(chatId);
-    return res.send("OK");
+    await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
+    return mostrarMenu(chatId);
   }
-
-  if (msg.location) {
-    const lat = msg.location.latitude;
-    const lon = msg.location.longitude;
-    const mapsLink = `https://maps.google.com/?q=${lat},${lon}`;
-
-    await guardarEnSheet(empleado, fecha, hora, "Ubicación", mapsLink);
-
-    const mensaje = `📍 *Ubicación registrada*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n🌍 [Ver ubicación](${mapsLink})`;
-
-    await axios.post(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
-      chat_id: canalId,
-      text: mensaje,
-      parse_mode: "Markdown"
-    });
-
-    await mostrarMenu(chatId);
-    return res.send("OK");
-  }
-
-  res.send("OK");
 });
 
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`✅ Bot Verilabor activo en el puerto ${PORT}`);
+bot.on("location", async (msg) => {
+  const chatId = msg.chat.id;
+  const userId = msg.from.id;
+  const empleado = EMPLEADOS[userId];
+  if (!empleado) return;
+
+  const lat = msg.location.latitude;
+  const lon = msg.location.longitude;
+  const mapsLink = `https://maps.google.com/?q=${lat},${lon}`;
+  const fecha = new Date().toLocaleDateString("es-ES");
+  const hora = new Date().toTimeString().split(" ")[0];
+  const nombre = empleado.nombre;
+  const canalId = empleado.canal_id;
+
+  await guardarEnSheet(empleado, fecha, hora, "Ubicación", mapsLink);
+
+  const mensaje = `📍 *Ubicación registrada*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n🌍 [Ver ubicación](${mapsLink})`;
+  await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
+  await mostrarMenu(chatId);
 });
