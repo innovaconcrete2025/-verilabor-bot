@@ -176,12 +176,12 @@ bot.onText(/📊 Resumen/, async (msg) => {
       if (salida) salidas++, diasTrabajados.add(fechaKey);
       if (ausencia?.includes("🚫")) ausencias++;
       if (adelanto) {
-        adelantos++;
-        const match = adelanto.match(/(\d{2}\/\d{2}\/d{4})?.*?(\d+(?:[\.,]\d+)?)/);
-        const cantidad = match ? parseFloat(match[2].replace(",", ".")) : 0;
-        totalAdelanto += cantidad;
-        detalleAdelantos.push(`- ${fechaKey} → ${cantidad.toFixed(2)} €`);
-      }
+  adelantos++;
+  const match = adelanto.match(/(\d+(?:[.,]\d+)?)/);
+  const cantidad = match ? parseFloat(match[1].replace(",", ".")) : 0;
+  totalAdelanto += cantidad;
+  detalleAdelantos.push(`- ${fechaKey} → ${cantidad.toFixed(2)} €`);
+}
     } catch (e) {
       continue;
     }
