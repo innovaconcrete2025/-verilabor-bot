@@ -44,13 +44,14 @@ async function guardarEnSheet(empleado, fecha, hora, tipo, detalle) {
     ? `🚫 *Aviso de ausencia*\n👷 Empleado: ${nombre}\n📅 Fecha: ${fecha}\n🕒 Hora: ${hora}\n📌 Ha notificado que no trabajará hoy.`
     : "";
 
-  const row = {
-    Entrada: [fecha, hora, "🟢 Entrada", "", "", "", "", ""],
-    Salida: [fecha, hora, "", "🔴 Salida", "", "", "", ""],
-    Ubicación: [fecha, hora, "", "", detalle, "", "", ""],
-    Adelanto: [fecha, hora, "", "", "", detalle, "", ""],
-    Resumen: [fecha, hora, "", "", "", "", "🚫 No trabaja hoy", resumenCompleto]
-  }[tipo] || [fecha, hora, detalle, "", "", "", "", ""];
+const row = {
+  Entrada: [fecha, hora, "🟢 Entrada", "", "", "", "", ""],
+  Salida: [fecha, hora, "", "🔴 Salida", "", "", "", ""],
+  Ubicación: [fecha, hora, "", "", detalle, "", "", ""],
+  Adelanto: [fecha, hora, "", "", "", detalle, "", ""],
+  Ausencia: [fecha, hora, "", "", "", "", "🚫 No trabaja hoy", ""],
+  Resumen: [fecha, hora, "", "", "", "", "", detalle]
+}[tipo] || [fecha, hora, detalle, "", "", "", "", ""];
 
   await sheets.spreadsheets.values.append({
     spreadsheetId: empleado.sheet_id,
@@ -122,7 +123,7 @@ bot.on("message", async (msg) => {
   }
 
   if (texto === "🚫 No trabajo hoy") {
-    await guardarEnSheet(empleado, fecha, hora, "Resumen", "🚫 No trabaja hoy");
+    await guardarEnSheet(empleado, fecha, hora, "Ausencia", "🚫 No trabaja hoy");
     const mensaje = `🚫 *Aviso de ausencia*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n📌 Ha notificado que no trabajará hoy.`;
     await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
     return mostrarMenu(chatId);
