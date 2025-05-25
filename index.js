@@ -42,6 +42,7 @@ function refrescarTeclado(chatId) {
 async function guardarEnSheet(empleado, fecha, hora, tipo, detalle) {
   const nombre = empleado.nombre; // Aseguramos que el nombre esté disponible
 
+  // Creamos las filas con el formato adecuado
   const row = {
     Entrada: [fecha, hora, "🟢 Entrada registrada", nombre, `👷 Empleado: ${nombre}\n📅 Fecha: ${fecha}\n🕒 Hora: ${hora}`, "", "", ""],
     Salida: [fecha, hora, "🔴 Salida registrada", nombre, `👷 Empleado: ${nombre}\n📅 Fecha: ${fecha}\n🕒 Hora: ${hora}`, "", "", ""],
@@ -50,15 +51,14 @@ async function guardarEnSheet(empleado, fecha, hora, tipo, detalle) {
     Ausencia: [fecha, hora, "🚫 Ausencia registrada", nombre, `👷 Empleado: ${nombre}\n📅 Fecha: ${fecha}\n🕒 Hora: ${hora}\n📌 ${detalle}`, "", "", ""]
   }[tipo] || [fecha, hora, nombre, "Sin detalles", detalle, "", "", ""];
 
-  // Verifica que estamos insertando los datos en la fila correcta
+  // Aseguramos que estamos agregando en la fila correcta (nueva fila vacía al final de la hoja)
   await sheets.spreadsheets.values.append({
     spreadsheetId: empleado.sheet_id,
-    range: "A:H", // Aseguramos que estamos añadiendo en el rango correcto
+    range: "A1:H1",  // Rango donde insertamos los datos, esto los coloca en nuevas filas
     valueInputOption: "USER_ENTERED",
     requestBody: { values: [row] }
   });
 }
-
 
 
 bot.onText(/\/start/, async (msg) => {
