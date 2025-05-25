@@ -271,28 +271,88 @@ bot.on("location", async (msg) => {
   await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
   await mostrarMenu(chatId);
 });
-
-bot.onText(/\/soyadmin/, async (msg) => {
+bot.onText(/📊 Resumen/, async (msg) => {
   const userId = msg.from.id;
-  if (userId !== 7894135221) return; // seguridad: solo tú
+  const empleado = EMPLEADOS[userId];
+  if (!empleado) return;
 
-  try {
-    await bot.promoteChatMember("-1002533505465", userId, {
-      can_change_info: true,
-      can_post_messages: true,
-      can_edit_messages: true,
-      can_delete_messages: true,
-      can_invite_users: true,
-      can_restrict_members: true,
-      can_pin_messages: true,
-      can_promote_members: true,
-      is_anonymous: false
-    });
+  const canalId = empleado.canal_id;
+  const sheetId = empleado.sheet_id;
+  const ahora = new Date();
 
-    await bot.sendMessage(userId, "✅ Ya eres administrador del canal otra vez.");
-  } catch (error) {
-    console.error("❌ Error al darte permisos:", error.response?.body || error);
-    await bot.sendMessage(userId, "❌ No se pudo restaurar el acceso. Revisa que el bot tenga permisos.");
+  const res = await sheets.spreadsheets.values.get({
+    spreadsheetId: sheetId,
+    range: "A:H"
+  });
+
+  const filas = res.data.values || [];
+  const mesActual = ahora.getMonth() + 1;
+  const añoActual = ahora.getFullYear();
+
+  let entradas = 0;
+  let salidas = 0;
+  let adelantos = 0;
+  let totalAdelanto = 0;
+  let detalleAdelantos = [];
+  let ausencias = 0;
+  let diasTrabajados = new Set();
+
+  for (let i = 2; i < filas.length; i++) {
+    const [fechaF, , entrada, salida, , adelanto, ausencia] = filas[i];
+    if (!fechaF) continue;
+
+    const [añoF, mesF, diaF] = new Date(fechaF).toISOString().split("T")[0].split("-");
+    if (parseInt(mesF) !== mesActual || parseInt(añoF) !== añoActual) continue;
+
+    const fechaKey = `${diaF}/${mesF}/${añoF}`;
+
+    if (entrada) {
+      entradas++;
+      diasTrabajados.add(fechaKey);
+    }
+    if (salida) {
+      salidas++;
+      diasTrabajados.add(fechaKey);
+    }
+    if (ausencia?.includes("🚫")) {
+      ausencias++;
+    }
+    if (adelanto) {
+      adelantos++;
+      const match = adelanto.match(/(\\d{2}\\/\\d{2}\\/\\d{4})?.*?(\\d+(?:[\\.,]\\d+)?)/);
+      const cantidad = match ? parseFloat(match[2].replace(",", ".")) : 0;
+      totalAdelanto += cantidad;
+      detalleAdelantos.push(`- ${fechaKey} → ${cantidad.toFixed(2)} €`);
+    }
   }
+
+  const resumenTexto = `📊 *Resumen actual*\n\n✅ Entradas: ${entradas}\n🔚 Salidas: ${salidas}\n📅 Días trabajados: ${diasTrabajados.size}\n🚫 Ausencias: ${ausencias}\n💰 Adelantos:\n${detalleAdelantos.join("\n") || "-"}\n💶 Total: ${totalAdelanto.toFixed(2)} €`;
+
+  await bot.sendMessage(canalId, resumenTexto, { parse_mode: "Markdown" });
+
+  const fecha = new Intl.DateTimeFormat("es-ES", {
+    timeZone: "Europe/Madrid",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).format(ahora);
+
+  const hora = new Intl.DateTimeFormat("es-ES", {
+    timeZone: "Europe/Madrid",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false
+  }).format(ahora);
+
+  await sheets.spreadsheets.values.append({
+    spreadsheetId: sheetId,
+    range: "A1:H1",
+    valueInputOption: "USER_ENTERED",
+    requestBody: {
+      values: [[fecha, hora, "", "", "", "", "", resumenTexto]]
+    }
+  });
 });
+
 
