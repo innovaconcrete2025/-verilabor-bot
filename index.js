@@ -13,9 +13,7 @@ const EMPLEADOS = {
   }
 };
 
-// Inicializamos el bot y eliminamos cualquier webhook residual
 const bot = new TelegramBot(TELEGRAM_TOKEN, { polling: true });
-bot.setWebHook(''); // Eliminar cualquier Webhook residual
 
 const auth = new google.auth.GoogleAuth({
   credentials: GOOGLE_CREDENTIALS,
@@ -44,7 +42,7 @@ async function guardarEnSheet(empleado, fecha, hora, tipo, detalle) {
     Salida: [fecha, hora, "", "🔴 Salida", "", "", "", ""],
     Ubicación: [fecha, hora, "", "", detalle, "", "", ""],
     Adelanto: [fecha, hora, "", "", "", detalle, "", ""],
-    Ausencia: [fecha, hora, "", "", "", "", detalle, ""],
+    Ausencia: [fecha, hora, "", "", "", "", "🚫 No trabaja hoy", ""],
     Resumen: [fecha, hora, "", "", "", "", "", detalle]
   }[tipo] || [fecha, hora, detalle, "", "", "", "", ""];
 
@@ -110,8 +108,8 @@ bot.on("message", async (msg) => {
 
   // Ausencia
   if (texto === "🚫 No trabajo hoy") {
+    await guardarEnSheet(empleado, fecha, hora, "Ausencia", "🚫 No trabaja hoy");
     const mensaje = `🚫 *Aviso de ausencia*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n📌 Ha notificado que no trabajará hoy.`;
-    await guardarEnSheet(empleado, fecha, hora, "Ausencia", mensaje);
     await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
     return mostrarMenu(chatId);
   }
@@ -149,9 +147,9 @@ bot.onText(/📊 Resumen/, async (msg) => {
   for (let i = 2; i < filas.length; i++) {
     const [fechaF, , entrada, salida, , adelanto, ausencia] = filas[i];
     try {
-      const [diaF, mesF, añoF] = fechaF.split("/");
-      if (!diaF || !mesF || !añoF) continue;
-
+      const parsedDate = new Date(fechaF);
+      if (isNaN(parsedDate)) continue;
+      const [añoF, mesF, diaF] = parsedDate.toISOString().split("T")[0].split("-");
       if (parseInt(mesF) !== mesActual || parseInt(añoF) !== añoActual) continue;
       const fechaKey = `${diaF}/${mesF}/${añoF}`;
 
@@ -160,7 +158,7 @@ bot.onText(/📊 Resumen/, async (msg) => {
       if (ausencia?.includes("🚫")) ausencias++;
       if (adelanto) {
         adelantos++;
-        const match = adelanto.match(/(\d{2}\/\d{2}\/d{4})?.*?(\d+(?:[\.,]\d+)?)/);
+        const match = adelanto.match(/(\d{2}\/\d{2}\/\d{4})?.*?(\d+(?:[\.,]\d+)?)/);
         const cantidad = match ? parseFloat(match[2].replace(",", ".")) : 0;
         totalAdelanto += cantidad;
         detalleAdelantos.push(`- ${fechaKey} → ${cantidad.toFixed(2)} €`);
