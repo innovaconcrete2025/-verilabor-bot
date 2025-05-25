@@ -50,13 +50,15 @@ async function guardarEnSheet(empleado, fecha, hora, tipo, detalle) {
     Ausencia: [fecha, hora, "🚫 Ausencia registrada", nombre, `👷 Empleado: ${nombre}\n📅 Fecha: ${fecha}\n🕒 Hora: ${hora}\n📌 ${detalle}`, "", "", ""]
   }[tipo] || [fecha, hora, nombre, "Sin detalles", detalle, "", "", ""];
 
+  // Verifica que estamos insertando los datos en la fila correcta
   await sheets.spreadsheets.values.append({
     spreadsheetId: empleado.sheet_id,
-    range: "A1:H1",  // Aseguramos que estamos añadiendo en la fila correcta
+    range: "A:H", // Aseguramos que estamos añadiendo en el rango correcto
     valueInputOption: "USER_ENTERED",
     requestBody: { values: [row] }
   });
 }
+
 
 
 bot.onText(/\/start/, async (msg) => {
