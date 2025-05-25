@@ -58,8 +58,9 @@ async function guardarEnSheet(empleado, fecha, hora, tipo, detalle) {
 }
 
 bot.onText(/\/start/, async (msg) => {
-  await mostrarMenu(msg.chat.id);
+  await refrescarTeclado(msg.chat.id);
 });
+
 
 bot.on("message", async (msg) => {
   const chatId = msg.chat.id;
