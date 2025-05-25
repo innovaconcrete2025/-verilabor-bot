@@ -1,7 +1,6 @@
-// index.js para Background Worker (sin Express, con long polling)
+// index.js para Background Worker en Render con long polling (NO Webhook)
 const TelegramBot = require("node-telegram-bot-api");
 const { google } = require("googleapis");
-const { parse } = require("date-fns");
 
 const TELEGRAM_TOKEN = process.env.TELEGRAM_TOKEN;
 const GOOGLE_CREDENTIALS = require(`/etc/secrets/${process.env.GOOGLE_CREDENTIALS_PATH}`);
@@ -9,12 +8,14 @@ const GOOGLE_CREDENTIALS = require(`/etc/secrets/${process.env.GOOGLE_CREDENTIAL
 const EMPLEADOS = {
   7094234357: {
     nombre: "Ionut Nicolae",
-    canal_id: "-1002533505465",
+    canal_id: "-1002697433981",
     sheet_id: "1MuXZKkT-kzg9Xd42jw2W-mKo7SSSkcl8nt1CbRbUW_E"
   }
 };
 
+// Inicializamos el bot y eliminamos cualquier webhook residual
 const bot = new TelegramBot(TELEGRAM_TOKEN, { polling: true });
+bot.setWebHook(''); // Eliminar cualquier Webhook residual
 
 const auth = new google.auth.GoogleAuth({
   credentials: GOOGLE_CREDENTIALS,
@@ -38,17 +39,13 @@ function mostrarMenu(chatId) {
 }
 
 async function guardarEnSheet(empleado, fecha, hora, tipo, detalle) {
-  const nombre = empleado.nombre;
-  const resumenCompleto = (tipo === "Resumen" && detalle.includes("🚫"))
-    ? `🚫 *Aviso de ausencia*\n👷 Empleado: ${nombre}\n📅 Fecha: ${fecha}\n🕒 Hora: ${hora}\n📌 Ha notificado que no trabajará hoy.`
-    : "";
-
   const row = {
     Entrada: [fecha, hora, "🟢 Entrada", "", "", "", "", ""],
     Salida: [fecha, hora, "", "🔴 Salida", "", "", "", ""],
     Ubicación: [fecha, hora, "", "", detalle, "", "", ""],
     Adelanto: [fecha, hora, "", "", "", detalle, "", ""],
-    Resumen: [fecha, hora, "", "", "", "", "🚫 No trabaja hoy", resumenCompleto]
+    Ausencia: [fecha, hora, "", "", "", "", detalle, ""],
+    Resumen: [fecha, hora, "", "", "", "", "", detalle]
   }[tipo] || [fecha, hora, detalle, "", "", "", "", ""];
 
   await sheets.spreadsheets.values.append({
@@ -72,30 +69,19 @@ bot.on("message", async (msg) => {
   const nombre = empleado.nombre;
   const canalId = empleado.canal_id;
   const texto = msg.text?.trim();
-  if (texto === "📊 Resumen") return;
 
   const ahora = new Date();
-  const fecha = new Intl.DateTimeFormat("es-ES", {
-    timeZone: "Europe/Madrid",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit"
-  }).format(ahora);
+  const fecha = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid" }).format(ahora);
+  const hora = ahora.toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour12: false });
 
-  const hora = new Intl.DateTimeFormat("es-ES", {
-    timeZone: "Europe/Madrid",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: false
-  }).format(ahora);
-
+  // Comando Adelanto (parte 1)
   if (texto === "💰 Adelanto") {
     return bot.sendMessage(chatId, "💶 ¿Cuánto dinero necesitas?", {
       reply_markup: { force_reply: true }
     });
   }
 
+  // Respuesta a solicitud de adelanto (parte 2)
   if (msg.reply_to_message?.text.includes("💶 ¿Cuánto dinero necesitas?")) {
     const adelanto = texto;
     await guardarEnSheet(empleado, fecha, hora, "Adelanto", `${adelanto} €`);
@@ -104,12 +90,14 @@ bot.on("message", async (msg) => {
     return mostrarMenu(chatId);
   }
 
+  // Entrada / Salida
   if (texto === "🟢 Entrada" || texto === "🔴 Salida") {
     const tipo = texto.includes("Entrada") ? "Entrada" : "Salida";
     const icono = tipo === "Entrada" ? "🟢" : "🔴";
     await guardarEnSheet(empleado, fecha, hora, tipo, `${icono} ${tipo}`);
     const mensaje = `🕓 *${icono} ${tipo} registrada*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}`;
     await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
+
     return bot.sendMessage(chatId, `📍 Ahora envía tu ubicación para completar el fichaje de *${tipo}*`, {
       parse_mode: "Markdown",
       reply_markup: {
@@ -120,12 +108,16 @@ bot.on("message", async (msg) => {
     });
   }
 
+  // Ausencia
   if (texto === "🚫 No trabajo hoy") {
-    await guardarEnSheet(empleado, fecha, hora, "Resumen", "🚫 No trabaja hoy");
     const mensaje = `🚫 *Aviso de ausencia*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n📌 Ha notificado que no trabajará hoy.`;
+    await guardarEnSheet(empleado, fecha, hora, "Ausencia", mensaje);
     await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
     return mostrarMenu(chatId);
   }
+
+  // Mostrar menú por defecto
+  return mostrarMenu(chatId);
 });
 
 bot.onText(/📊 Resumen/, async (msg) => {
@@ -135,13 +127,14 @@ bot.onText(/📊 Resumen/, async (msg) => {
 
   const canalId = empleado.canal_id;
   const sheetId = empleado.sheet_id;
+  const ahora = new Date();
+
   const res = await sheets.spreadsheets.values.get({
     spreadsheetId: sheetId,
     range: "A:H"
   });
 
   const filas = res.data.values || [];
-  const ahora = new Date();
   const mesActual = ahora.getMonth() + 1;
   const añoActual = ahora.getFullYear();
 
@@ -155,65 +148,41 @@ bot.onText(/📊 Resumen/, async (msg) => {
 
   for (let i = 2; i < filas.length; i++) {
     const [fechaF, , entrada, salida, , adelanto, ausencia] = filas[i];
-    if (!fechaF) continue;
+    try {
+      const [diaF, mesF, añoF] = fechaF.split("/");
+      if (!diaF || !mesF || !añoF) continue;
 
-    const [añoF, mesF, diaF] = new Date(fechaF).toISOString().split("T")[0].split("-");
-    if (parseInt(mesF) !== mesActual || parseInt(añoF) !== añoActual) continue;
+      if (parseInt(mesF) !== mesActual || parseInt(añoF) !== añoActual) continue;
+      const fechaKey = `${diaF}/${mesF}/${añoF}`;
 
-    const fechaKey = `${diaF}/${mesF}/${añoF}`;
-
-    if (entrada) {
-      entradas++;
-      diasTrabajados.add(fechaKey);
-    }
-    if (salida) {
-      salidas++;
-      diasTrabajados.add(fechaKey);
-    }
-    if (ausencia?.includes("🚫")) {
-      ausencias++;
-    }
-    if (adelanto) {
-      adelantos++;
-      const match = adelanto.match(/(\d{2}\/\d{2}\/\d{4})?.*?(\d+(?:[\.,]\d+)?)/);
-      const cantidad = match ? parseFloat(match[2].replace(",", ".")) : 0;
-      totalAdelanto += cantidad;
-      detalleAdelantos.push(`- ${fechaKey} → ${cantidad.toFixed(2)} €`);
+      if (entrada) entradas++, diasTrabajados.add(fechaKey);
+      if (salida) salidas++, diasTrabajados.add(fechaKey);
+      if (ausencia?.includes("🚫")) ausencias++;
+      if (adelanto) {
+        adelantos++;
+        const match = adelanto.match(/(\d{2}\/\d{2}\/d{4})?.*?(\d+(?:[\.,]\d+)?)/);
+        const cantidad = match ? parseFloat(match[2].replace(",", ".")) : 0;
+        totalAdelanto += cantidad;
+        detalleAdelantos.push(`- ${fechaKey} → ${cantidad.toFixed(2)} €`);
+      }
+    } catch (e) {
+      continue;
     }
   }
 
-  const resumenTexto = `📊 *Resumen actual*\n\n👷 *Empleado:* ${empleado.nombre}\n📅 *Mes:* ${ahora.toLocaleDateString("es-ES", { month: "long", year: "numeric" })}
-
-✅ *Entradas:* ${entradas}
-🔚 *Salidas:* ${salidas}
-📅 *Días trabajados:* ${diasTrabajados.size}
-🚫 *Ausencias:* ${ausencias}
-💰 *Adelantos:*\n${detalleAdelantos.join("\n")}
-💶 *Total:* ${totalAdelanto.toFixed(2)} €`;
+  const resumenTexto = `📊 *Resumen actual*\n\n✅ Entradas: ${entradas}\n🔚 Salidas: ${salidas}\n📅 Días trabajados: ${diasTrabajados.size}\n🚫 Ausencias: ${ausencias}\n💰 Adelantos:\n${detalleAdelantos.join("\n") || "-"}\n💶 Total: ${totalAdelanto.toFixed(2)} €`;
 
   await bot.sendMessage(canalId, resumenTexto, { parse_mode: "Markdown" });
 
-  const fecha = new Intl.DateTimeFormat("es-ES", {
-    timeZone: "Europe/Madrid",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit"
-  }).format(ahora);
-
-  const hora = new Intl.DateTimeFormat("es-ES", {
-    timeZone: "Europe/Madrid",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: false
-  }).format(ahora);
+  const fecha = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid" }).format(ahora);
+  const hora = ahora.toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour12: false });
 
   await sheets.spreadsheets.values.append({
     spreadsheetId: sheetId,
     range: "A1:H1",
     valueInputOption: "USER_ENTERED",
     requestBody: {
-      values: [[fecha, hora, "", "", "", "", "", resumenTexto.replace(/\n/g, "\n")]]
+      values: [[fecha, hora, "", "", "", "", "", resumenTexto]]
     }
   });
 });
@@ -229,19 +198,8 @@ bot.on("location", async (msg) => {
   const mapsLink = `https://maps.google.com/?q=${lat},${lon}`;
 
   const ahora = new Date();
-  const fecha = new Intl.DateTimeFormat("es-ES", {
-    timeZone: "Europe/Madrid",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit"
-  }).format(ahora);
-  const hora = new Intl.DateTimeFormat("es-ES", {
-    timeZone: "Europe/Madrid",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: false
-  }).format(ahora);
+  const fecha = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid" }).format(ahora);
+  const hora = ahora.toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour12: false });
 
   const nombre = empleado.nombre;
   const canalId = empleado.canal_id;
