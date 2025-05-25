@@ -40,23 +40,25 @@ function refrescarTeclado(chatId) {
 }
 
 async function guardarEnSheet(empleado, fecha, hora, tipo, detalle) {
-  const nombre = empleado.nombre; // Aseguramos que el nombre esté disponible aquí
+  const nombre = empleado.nombre; // Aseguramos que el nombre esté disponible
 
   const row = {
-    Entrada: [fecha, hora, "🟢 Entrada", nombre, "Hora de entrada al trabajo", "", "", ""],
-    Salida: [fecha, hora, "🔴 Salida", nombre, "Hora de salida del trabajo", "", "", ""],
+    Entrada: [fecha, hora, "🟢 Entrada", nombre, `Hora de entrada al trabajo`, "", "", ""],
+    Salida: [fecha, hora, "🔴 Salida", nombre, `Hora de salida del trabajo`, "", "", ""],
     Ubicación: [fecha, hora, "📍 Ubicación", nombre, "Ubicación registrada", detalle, "", ""],
     Adelanto: [fecha, hora, "💰 Adelanto", nombre, `Adelanto de ${detalle}`, "", "", ""],
     Ausencia: [fecha, hora, "", nombre, detalle, "", "", ""]
   }[tipo] || [fecha, hora, nombre, "Sin detalles", detalle, "", "", ""];
 
+  // Aseguramos que estamos insertando los datos correctamente en la hoja de Google Sheets
   await sheets.spreadsheets.values.append({
     spreadsheetId: empleado.sheet_id,
-    range: "A1:H1",
+    range: "A:H",  // Este es el rango adecuado para añadir en la fila 1 a 8
     valueInputOption: "USER_ENTERED",
     requestBody: { values: [row] }
   });
 }
+
 
 
 bot.onText(/\/start/, async (msg) => {
