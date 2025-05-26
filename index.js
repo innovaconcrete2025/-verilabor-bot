@@ -102,16 +102,17 @@ if (texto === "💰 Adelanto") {
 }
 
 // Respuesta a solicitud de adelanto (parte 2)
-if (msg.reply_to_message?.text.includes("💶 ¿Cuánto dinero necesitas?")) {
-  const adelantoTexto = texto.trim();
+if (!/^(\d+(?:[.,]\d{1,2})?)$/.test(adelantoTexto)) {
+  await bot.sendMessage(chatId, "⚠️ Solo puedes escribir el importe en números. Ejemplo: `150` o `30,50`", {
+    parse_mode: "Markdown"
+  });
 
-  // Validamos que solo haya un número decimal válido
-  if (!/^(\d+(?:[.,]\d{1,2})?)$/.test(adelantoTexto)) {
-    await bot.sendMessage(chatId, "⚠️ Solo puedes escribir el importe en números. Ejemplo: `150` o `30,50`", {
-      parse_mode: "Markdown"
-    });
-    return;
-  }
+  // Volver a preguntar con force_reply para que lo entienda correctamente
+  await bot.sendMessage(chatId, "💶 ¿Cuánto dinero necesitas?", {
+    reply_markup: { force_reply: true }
+  });
+  return;
+}
 
   const cantidad = parseFloat(adelantoTexto.replace(",", "."));
 
