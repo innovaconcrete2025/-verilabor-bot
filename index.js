@@ -30,7 +30,7 @@ const mostrarMenu = (chatId) => {
         [{ text: "🔴 Fichar salida" }],
         [{ text: "💰 Solicitar adelanto" }],
         [{ text: "🚫 No trabajo hoy" }],
-        [{ text: "📊 Ver resumen del mes" }],
+        [{ text: "📊 Resumen" }],
         [{ text: "ℹ️ Ver ayuda del bot" }]
       ],
       resize_keyboard: true,
