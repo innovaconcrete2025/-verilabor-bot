@@ -16,6 +16,17 @@ const EMPLEADOS = {
 // Inicializamos el bot y eliminamos cualquier webhook residual
 const bot = new TelegramBot(TELEGRAM_TOKEN, { polling: true });
 bot.setWebHook(''); // Eliminar cualquier Webhook residual
+// Configurar comandos visibles en el botón azul del clip 📎 de Telegram
+bot.setMyCommands([
+  { command: "start", description: "Mostrar el menú principal" },
+  { command: "entrada", description: "Registrar entrada" },
+  { command: "salida", description: "Registrar salida" },
+  { command: "adelanto", description: "Solicitar adelanto" },
+  { command: "ausencia", description: "Notificar que no trabajas hoy" },
+  { command: "resumen", description: "Ver resumen del mes actual" },
+  { command: "ayuda", description: "Ver ayuda de uso" }
+]);
+
 
 const auth = new google.auth.GoogleAuth({
   credentials: GOOGLE_CREDENTIALS,
