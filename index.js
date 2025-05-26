@@ -180,7 +180,7 @@ bot.on("message", async (msg) => {
     let ausencias = 0;
     let diasTrabajados = new Set();
 
-    for (let i = 2; i < filas.length; i++) {
+    for (let i = 1; i < filas.length; i++) {
       const [fechaF, , entrada, salida, , adelanto, ausencia] = filas[i];
       try {
         if (!esFechaValidaDelMes(fechaF, mesActual, añoActual)) continue;
