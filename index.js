@@ -240,7 +240,14 @@ bot.on("location", async (msg) => {
   const nombre = empleado.nombre;
   const canalId = empleado.canal_id;
 
-  await guardarEnSheet(empleado, fecha, hora, "Ubicación", mapsLink);
+  const detalleUbicacion =
+  `📍 Ubicación registrada\n` +
+  `👷 Empleado: ${nombre}\n` +
+  `📅 Fecha: ${fecha}\n` +
+  `🕒 Hora: ${hora}\n` +
+  `🌍 Ver ubicación: ${mapsLink}`;
+
+await guardarEnSheet(empleado, fecha, hora, "Ubicación", detalleUbicacion);
 
   const mensaje = `📍 *Ubicación registrada*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n🌍 [Ver ubicación](${mapsLink})`;
   await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
