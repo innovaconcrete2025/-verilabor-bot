@@ -16,24 +16,6 @@ const EMPLEADOS = {
 // Inicializamos el bot y eliminamos cualquier webhook residual
 const bot = new TelegramBot(TELEGRAM_TOKEN, { polling: true });
 bot.setWebHook(''); // Eliminar cualquier Webhook residual
-// Mostrar solo el botón azul de Menú al lado del clip 📎
-bot.setMyCommands([
-  { command: "menu", description: "Mostrar el menú principal" }
-]);
-
-// Cuando el usuario pulsa el botón azul /menu, mostramos los botones grandes
-bot.onText(/\/menu/, async (msg) => {
-  await bot.sendMessage(msg.chat.id, "Acciones disponibles 👇");
-  await refrescarTeclado(msg.chat.id)
-});
-
-// ✅ Aquí va el bloque para /start
-bot.onText(/\/start/, async (msg) => {
-  const chatId = msg.chat.id;
-  await bot.sendMessage(chatId, "¡Bienvenido! Usa el menú para registrar tu actividad.");
-  await refrescarTeclado(chatId);
-});
-
 
 const auth = new google.auth.GoogleAuth({
   credentials: GOOGLE_CREDENTIALS,
@@ -42,7 +24,7 @@ const auth = new google.auth.GoogleAuth({
 const sheets = google.sheets({ version: "v4", auth });
 
 function refrescarTeclado(chatId) {
-  return bot.sendMessage(chatId, "Selecciona una opción del menú 👇", {
+  return bot.sendMessage(chatId, "Pulsa el botón azul 'Menú' 👇", {
     reply_markup: {
       keyboard: [[{ text: "Menú" }]],
       resize_keyboard: true,
@@ -50,7 +32,6 @@ function refrescarTeclado(chatId) {
     }
   });
 }
-
 
 
 async function guardarEnSheet(empleado, fecha, hora, tipo, detalle) {
