@@ -24,11 +24,11 @@ const auth = new google.auth.GoogleAuth({
 const sheets = google.sheets({ version: "v4", auth });
 
 function refrescarTeclado(chatId) {
-  return bot.sendMessage(chatId, "📋 ¿Qué deseas hacer?", {
+  return bot.sendMessage(chatId, "Pulsa el botón azul 'Menú' 👇", {
     reply_markup: {
-      keyboard: [[{ text: "📋 Menú" }]],
+      keyboard: [[{ text: "Menú" }]],
       resize_keyboard: true,
-      one_time_keyboard: false
+      one_time_keyboard: true
     }
   });
 }
@@ -81,10 +81,15 @@ bot.on("message", async (msg) => {
   const empleado = EMPLEADOS[userId];
   if (!empleado || msg.from.is_bot) return;
 
+  if (msg.text === undefined || msg.text === "/start") {
+  await refrescarTeclado(chatId);
+  return;
+}
+
   const nombre = empleado.nombre;
   const canalId = empleado.canal_id;
   const texto = msg.text?.trim();
-  if (texto === "📋 Menú") {
+  if (texto === "Menú") {
   return bot.sendMessage(chatId, "Acciones disponibles 👇", {
     reply_markup: {
       keyboard: [
@@ -93,7 +98,6 @@ bot.on("message", async (msg) => {
         [{ text: "💰 Adelanto" }],
         [{ text: "🚫 No trabajo hoy" }],
         [{ text: "📊 Resumen" }],
-        [{ text: "❌ Cancelar" }],
         [{ text: "/ayuda" }]
       ],
       resize_keyboard: true,
