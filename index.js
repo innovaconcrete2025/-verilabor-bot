@@ -107,10 +107,11 @@ if (!/^(\d+(?:[.,]\d{1,2})?)$/.test(adelantoTexto)) {
     parse_mode: "Markdown"
   });
 
-  // Volver a preguntar con force_reply para que lo entienda correctamente
+  // Repetimos la pregunta con force_reply para que vuelva a procesar correctamente
   await bot.sendMessage(chatId, "💶 ¿Cuánto dinero necesitas?", {
     reply_markup: { force_reply: true }
   });
+
   return;
 }
 
