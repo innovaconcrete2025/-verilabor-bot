@@ -94,18 +94,18 @@ bot.on("message", async (msg) => {
   const fecha = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid" }).format(ahora);
   const hora = ahora.toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour12: false });
 
-  // Comando Adelanto (parte 1)
-  if (texto === "💰 Adelanto") {
-    return bot.sendMessage(chatId, "💶 ¿Cuánto dinero necesitas?", {
-      reply_markup: { force_reply: true }
-    });
-  }
+ // Comando Adelanto (parte 1)
+if (texto === "💰 Adelanto") {
+  return bot.sendMessage(chatId, "💶 ¿Cuánto dinero necesitas?", {
+    reply_markup: { force_reply: true }
+  });
+}
 
 // Respuesta a solicitud de adelanto (parte 2)
 if (msg.reply_to_message?.text.includes("💶 ¿Cuánto dinero necesitas?")) {
   const adelantoTexto = texto.trim();
 
-  // Solo se permiten números con coma o punto decimal, sin letras
+  // Validamos que solo haya un número decimal válido
   if (!/^(\d+(?:[.,]\d{1,2})?)$/.test(adelantoTexto)) {
     await bot.sendMessage(chatId, "⚠️ Solo puedes escribir el importe en números. Ejemplo: `150` o `30,50`", {
       parse_mode: "Markdown"
@@ -122,7 +122,12 @@ if (msg.reply_to_message?.text.includes("💶 ¿Cuánto dinero necesitas?")) {
     `🕒 Hora: ${hora}\n` +
     `💰 Importe: ${cantidad.toFixed(2)} €`;
 
-  const mensaje = `💸 *He recibido un adelanto*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n💰 *Importe:* ${cantidad.toFixed(2)} €`;
+  const mensaje =
+    `💸 *He recibido un adelanto*\n\n` +
+    `👷 *Empleado:* ${nombre}\n` +
+    `📅 *Fecha:* ${fecha}\n` +
+    `🕒 *Hora:* ${hora}\n` +
+    `💰 *Importe:* ${cantidad.toFixed(2)} €`;
 
   await guardarEnSheet(empleado, fecha, hora, "Adelanto", detalleAdelanto);
   await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
@@ -210,13 +215,18 @@ bot.onText(/📊 Resumen/, async (msg) => {
       if (entrada) entradas++, diasTrabajados.add(fechaKey);
       if (salida) salidas++, diasTrabajados.add(fechaKey);
       if (ausencia?.includes("🚫")) ausencias++;
-      if (adelanto) {
-  adelantos++;
-  const match = adelanto.match(/(\d+(?:[.,]\d+)?)/);
-  const cantidad = match ? parseFloat(match[1].replace(",", ".")) : 0;
-  totalAdelanto += cantidad;
-  detalleAdelantos.push(`- ${fechaKey} → ${cantidad.toFixed(2)} €`);
+     if (adelanto) {
+  const match = adelanto.match(/💰 Importe:\s*([\d.,]+)/);
+  if (match && match[1]) {
+    const cantidad = parseFloat(match[1].replace(",", "."));
+    if (!isNaN(cantidad)) {
+      adelantos++;
+      totalAdelanto += cantidad;
+      detalleAdelantos.push(`- ${fechaKey} → ${cantidad.toFixed(2)} €`);
+    }
+  }
 }
+
     } catch (e) {
       continue;
     }
