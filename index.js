@@ -13,9 +13,8 @@ const EMPLEADOS = {
   }
 };
 
-// Inicializamos el bot y eliminamos cualquier webhook residual
 const bot = new TelegramBot(TELEGRAM_TOKEN, { polling: true });
-bot.setWebHook(''); // Eliminar cualquier Webhook residual
+bot.setWebHook("");
 
 const auth = new google.auth.GoogleAuth({
   credentials: GOOGLE_CREDENTIALS,
@@ -23,11 +22,9 @@ const auth = new google.auth.GoogleAuth({
 });
 const sheets = google.sheets({ version: "v4", auth });
 
-
 async function guardarEnSheet(empleado, fecha, hora, tipo, detalle) {
   const nombre = empleado.nombre;
 
-  // Mensajes detallados para Entrada y Salida
   let mensajeDetallado = "";
   if (tipo === "Entrada") {
     mensajeDetallado =
@@ -63,7 +60,6 @@ async function guardarEnSheet(empleado, fecha, hora, tipo, detalle) {
 bot.onText(/\/start/, async (msg) => {
 });
 
-
 bot.on("message", async (msg) => {
   const chatId = msg.chat.id;
   const userId = msg.from.id;
@@ -73,95 +69,81 @@ bot.on("message", async (msg) => {
   const nombre = empleado.nombre;
   const canalId = empleado.canal_id;
   const texto = msg.text?.trim();
-  
+
   const ahora = new Date();
   const fecha = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid" }).format(ahora);
   const hora = ahora.toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour12: false });
 
-// Comando Adelanto (parte 1)
-if (texto === "💰 Adelanto") {
-  return bot.sendMessage(chatId, "💶 ¿Cuánto dinero necesitas?", {
-    reply_markup: { force_reply: true }
-  });
-}
-
-// Respuesta a solicitud de adelanto (parte 2)
-if (msg.reply_to_message?.text.includes("💶 ¿Cuánto dinero necesitas?")) {
-  const adelantoTexto = texto.trim();
-
-  if (!/^(\d+(?:[.,]\d{1,2})?)$/.test(adelantoTexto)) {
-    await bot.sendMessage(chatId, "⚠️ Solo puedes escribir el importe en números. Ejemplo: `150` o `30,50`", {
-      parse_mode: "Markdown"
-    });
-
-    // Repetimos la pregunta con force_reply si hay error
-    await bot.sendMessage(chatId, "💶 ¿Cuánto dinero necesitas?", {
+  if (texto === "💰 Adelanto") {
+    return bot.sendMessage(chatId, "💶 ¿Cuánto dinero necesitas?", {
       reply_markup: { force_reply: true }
     });
+  }
 
+  if (msg.reply_to_message?.text.includes("💶 ¿Cuánto dinero necesitas?")) {
+    const adelantoTexto = texto.trim();
+
+    if (!/^(\d+(?:[.,]\d{1,2})?)$/.test(adelantoTexto)) {
+      await bot.sendMessage(chatId, "⚠️ Solo puedes escribir el importe en números. Ejemplo: `150` o `30,50`", {
+        parse_mode: "Markdown"
+      });
+
+      await bot.sendMessage(chatId, "💶 ¿Cuánto dinero necesitas?", {
+        reply_markup: { force_reply: true }
+      });
+
+      return;
+    }
+
+    const cantidad = parseFloat(adelantoTexto.replace(",", "."));
+
+    const detalleAdelanto =
+      `💸 Adelanto solicitado\n` +
+      `👷 Empleado: ${nombre}\n` +
+      `📅 Fecha: ${fecha}\n` +
+      `🕒 Hora: ${hora}\n` +
+      `💰 Importe: ${cantidad.toFixed(2)} €`;
+
+    const mensaje =
+      `💸 *He recibido un adelanto*\n\n` +
+      `👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n💰 *Importe:* ${cantidad.toFixed(2)} €`;
+
+    await guardarEnSheet(empleado, fecha, hora, "Adelanto", detalleAdelanto);
+    await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
+    await bot.sendMessage(chatId, "✅ Adelanto registrado correctamente.");
     return;
   }
 
-  const cantidad = parseFloat(adelantoTexto.replace(",", "."));
+  if (texto === "🟢 Entrada" || texto === "🔴 Salida") {
+    const tipo = texto.includes("Entrada") ? "Entrada" : "Salida";
+    const icono = tipo === "Entrada" ? "🟢" : "🔴";
 
-  const detalleAdelanto =
-    `💸 Adelanto solicitado\n` +
-    `👷 Empleado: ${nombre}\n` +
-    `📅 Fecha: ${fecha}\n` +
-    `🕒 Hora: ${hora}\n` +
-    `💰 Importe: ${cantidad.toFixed(2)} €`;
+    await guardarEnSheet(empleado, fecha, hora, tipo, `${icono} ${tipo}`);
 
-  const mensaje =
-    `💸 *He recibido un adelanto*\n\n` +
-    `👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n💰 *Importe:* ${cantidad.toFixed(2)} €`;
+    const mensaje = `🕓 *${icono} ${tipo} registrada*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}`;
+    await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
+    await bot.sendMessage(chatId, "✅ Fichaje registrado correctamente.");
 
-  await guardarEnSheet(empleado, fecha, hora, "Adelanto", detalleAdelanto);
-  await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
+    return bot.sendMessage(chatId, `📌 Ahora envía tu ubicación para completar el fichaje de *${tipo}*`, {
+      parse_mode: "Markdown",
+      reply_markup: {
+        keyboard: [[{ text: "📍 Enviar ubicación", request_location: true }]],
+        resize_keyboard: true,
+        one_time_keyboard: true
+      }
+    });
+  }
 
-  await bot.sendMessage(chatId, "✅ Adelanto registrado correctamente.");
-  await refrescarTeclado(chatId); // <-- Esto mostrará el botón azul
+  if (texto === "❌ No trabajo hoy") {
+    const mensaje = `❌ *Aviso de ausencia*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n📌 Ha notificado que no trabajará hoy.`;
 
-  return;
-}
-
-
-  // Entrada / Salida
-if (texto === "🟢 Entrada" || texto === "🔴 Salida") {
-  const tipo = texto.includes("Entrada") ? "Entrada" : "Salida";
-  const icono = tipo === "Entrada" ? "🟢" : "🔴";
-
-  await guardarEnSheet(empleado, fecha, hora, tipo, `${icono} ${tipo}`);
-
-  const mensaje = `🕓 *${icono} ${tipo} registrada*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}`;
-  await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
-
-  await bot.sendMessage(chatId, "✅ Fichaje registrado correctamente.");
-  await refrescarTeclado(chatId);
-
-  return bot.sendMessage(chatId, `📍 Ahora envía tu ubicación para completar el fichaje de *${tipo}*`, {
-    parse_mode: "Markdown",
-    reply_markup: {
-      keyboard: [[{ text: "📍 Enviar ubicación", request_location: true }]],
-      resize_keyboard: true,
-      one_time_keyboard: true
-    }
-  });
-}
-
-  // Ausencia
-if (texto === "🚫 No trabajo hoy") {
-  const mensaje = `🚫 *Aviso de ausencia*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n📌 Ha notificado que no trabajará hoy.`;
-
-  await guardarEnSheet(empleado, fecha, hora, "Ausencia", mensaje);
-  await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
-
-  await bot.sendMessage(chatId, "✅ Ausencia registrada correctamente.");
-  await refrescarTeclado(chatId);
-
-  return;
-}
-
+    await guardarEnSheet(empleado, fecha, hora, "Ausencia", mensaje);
+    await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
+    await bot.sendMessage(chatId, "✅ Ausencia registrada correctamente.");
+    return;
+  }
 });
+
 
 function esFechaValidaDelMes(fechaTexto, mesActual, añoActual) {
   const partes = fechaTexto.split("/");
