@@ -310,7 +310,6 @@ bot.on("location", async (msg) => {
   await bot.sendMessage(msg.chat.id, "✅ Resumen enviado.");
   await refrescarTeclado(msg.chat.id);
 
-});
 }); // <-- CIERRE CORRECTO del bot.on("location", ...)
 
 
