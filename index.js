@@ -24,20 +24,15 @@ const auth = new google.auth.GoogleAuth({
 const sheets = google.sheets({ version: "v4", auth });
 
 function refrescarTeclado(chatId) {
-  return bot.sendMessage(chatId, "Acciones disponibles 👇", {
+  return bot.sendMessage(chatId, "📋 ¿Qué deseas hacer?", {
     reply_markup: {
-      keyboard: [
-        [{ text: "🟢 Entrada" }],
-        [{ text: "🔴 Salida" }],
-        [{ text: "💰 Adelanto" }],
-        [{ text: "🚫 No trabajo hoy" }],
-        [{ text: "📊 Resumen" }],
-        [{ text: "/ayuda" }]
-      ],
-      resize_keyboard: true
+      keyboard: [[{ text: "📋 Menú" }]],
+      resize_keyboard: true,
+      one_time_keyboard: false
     }
   });
 }
+
 
 async function guardarEnSheet(empleado, fecha, hora, tipo, detalle) {
   const nombre = empleado.nombre;
@@ -89,6 +84,23 @@ bot.on("message", async (msg) => {
   const nombre = empleado.nombre;
   const canalId = empleado.canal_id;
   const texto = msg.text?.trim();
+  if (texto === "📋 Menú") {
+  return bot.sendMessage(chatId, "Acciones disponibles 👇", {
+    reply_markup: {
+      keyboard: [
+        [{ text: "🟢 Entrada" }],
+        [{ text: "🔴 Salida" }],
+        [{ text: "💰 Adelanto" }],
+        [{ text: "🚫 No trabajo hoy" }],
+        [{ text: "📊 Resumen" }],
+        [{ text: "❌ Cancelar" }],
+        [{ text: "/ayuda" }]
+      ],
+      resize_keyboard: true,
+      one_time_keyboard: false
+    }
+  });
+}
 
   const ahora = new Date();
   const fecha = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid" }).format(ahora);
@@ -131,10 +143,14 @@ if (msg.reply_to_message?.text.includes("💶 ¿Cuánto dinero necesitas?")) {
     `💸 *He recibido un adelanto*\n\n` +
     `👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n💰 *Importe:* ${cantidad.toFixed(2)} €`;
 
-  await guardarEnSheet(empleado, fecha, hora, "Adelanto", detalleAdelanto);
-  await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
-  await refrescarTeclado(chatId);
-  return;
+await guardarEnSheet(empleado, fecha, hora, "Adelanto", detalleAdelanto);
+await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
+
+await bot.sendMessage(chatId, "✅ Adelanto registrado correctamente.", {
+  reply_markup: { remove_keyboard: true }
+});
+
+return;
 }
 
   // Entrada / Salida
@@ -144,6 +160,9 @@ if (msg.reply_to_message?.text.includes("💶 ¿Cuánto dinero necesitas?")) {
     await guardarEnSheet(empleado, fecha, hora, tipo, `${icono} ${tipo}`);
     const mensaje = `🕓 *${icono} ${tipo} registrada*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}`;
     await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
+    await bot.sendMessage(chatId, "✅ Fichaje registrado correctamente.", {
+  reply_markup: { remove_keyboard: true }
+});
 
     return bot.sendMessage(chatId, `📍 Ahora envía tu ubicación para completar el fichaje de *${tipo}*`, {
       parse_mode: "Markdown",
@@ -160,7 +179,11 @@ if (msg.reply_to_message?.text.includes("💶 ¿Cuánto dinero necesitas?")) {
     const mensaje = `🚫 *Aviso de ausencia*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n📌 Ha notificado que no trabajará hoy.`;
     await guardarEnSheet(empleado, fecha, hora, "Ausencia", mensaje);
     await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
-    await refrescarTeclado(chatId);
+
+    await bot.sendMessage(chatId, "✅ Ausencia registrada correctamente.", {
+      reply_markup: { remove_keyboard: true }
+});
+
 
   }
 
@@ -282,7 +305,8 @@ bot.on("location", async (msg) => {
   const mensaje = `📍 *Ubicación registrada*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n🌍 [Ver ubicación](${mapsLink})`;
   await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
 
-  await refrescarTeclado(chatId);
+  await bot.sendMessage(msg.chat.id, "✅ Resumen enviado.", {
+  reply_markup: { remove_keyboard: true }
 });
 
 bot.onText(/\/ayuda/, async (msg) => {
