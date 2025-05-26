@@ -22,6 +22,23 @@ const auth = new google.auth.GoogleAuth({
 });
 const sheets = google.sheets({ version: "v4", auth });
 
+const mostrarMenu = (chatId) => {
+  return bot.sendMessage(chatId, "📋 Selecciona una opción:", {
+    reply_markup: {
+      keyboard: [
+        [{ text: "🟢 Fichar entrada" }],
+        [{ text: "🔴 Fichar salida" }],
+        [{ text: "💰 Solicitar adelanto" }],
+        [{ text: "🚫 No trabajo hoy" }],
+        [{ text: "📊 Ver resumen del mes" }],
+        [{ text: "ℹ️ Ver ayuda del bot" }]
+      ],
+      resize_keyboard: true,
+      one_time_keyboard: false
+    }
+  });
+};
+
 async function guardarEnSheet(empleado, fecha, hora, tipo, detalle) {
   const nombre = empleado.nombre;
 
@@ -58,8 +75,7 @@ async function guardarEnSheet(empleado, fecha, hora, tipo, detalle) {
 }
 
 bot.onText(/\/start/, async (msg) => {
-  const texto = `✅ Bot iniciado correctamente.\n\nPulsa el botón azul o escribe un comando para comenzar.\n\nUsa /ayuda si necesitas ver todas las opciones disponibles.`;
-  await bot.sendMessage(msg.chat.id, texto);
+  await mostrarMenu(msg.chat.id);
 });
 
 bot.on("message", async (msg) => {
@@ -76,7 +92,7 @@ bot.on("message", async (msg) => {
   const fecha = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid" }).format(ahora);
   const hora = ahora.toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour12: false });
 
-  if (texto === "💰 Adelanto") {
+  if (texto === "💰 Solicitar adelanto") {
     return bot.sendMessage(chatId, "💶 ¿Cuánto dinero necesitas?", {
       reply_markup: { force_reply: true }
     });
@@ -116,8 +132,8 @@ bot.on("message", async (msg) => {
     return;
   }
 
-  if (texto === "🟢 Entrada" || texto === "🔴 Salida") {
-    const tipo = texto.includes("Entrada") ? "Entrada" : "Salida";
+  if (texto === "🟢 Fichar entrada" || texto === "🔴 Fichar salida") {
+    const tipo = texto.includes("entrada") ? "Entrada" : "Salida";
     const icono = tipo === "Entrada" ? "🟢" : "🔴";
 
     await guardarEnSheet(empleado, fecha, hora, tipo, `${icono} ${tipo}`);
