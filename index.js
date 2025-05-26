@@ -102,22 +102,39 @@ bot.on("message", async (msg) => {
   }
 
   // Respuesta a solicitud de adelanto (parte 2)
-  if (msg.reply_to_message?.text.includes("💶 ¿Cuánto dinero necesitas?")) {
-    const adelanto = texto;
-    const detalleAdelanto =
-  `💸 Adelanto solicitado\n` +
-  `👷 Empleado: ${nombre}\n` +
-  `📅 Fecha: ${fecha}\n` +
-  `🕒 Hora: ${hora}\n` +
-  `💰 Importe: ${adelanto} €`;
-    await guardarEnSheet(empleado, fecha, hora, "Adelanto", detalleAdelanto);
-    const mensaje = `💸 *He recibido un adelanto*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n💰 *Importe:* ${adelanto}€`;
-    await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
-    await refrescarTeclado(chatId);
-    return await refrescarTeclado(chatId);
+ if (msg.reply_to_message?.text.includes("💶 ¿Cuánto dinero necesitas?")) {
+  const adelantoTexto = texto.trim();
+  const match = adelantoTexto.match(/(\d+(?:[.,]\d+)?)/);
+  const cantidad = match ? parseFloat(match[1].replace(",", ".")) : null;
 
- 
+  let detalleAdelanto;
+  let mensaje;
+
+  if (cantidad !== null) {
+    detalleAdelanto =
+      `💸 Adelanto solicitado\n` +
+      `👷 Empleado: ${nombre}\n` +
+      `📅 Fecha: ${fecha}\n` +
+      `🕒 Hora: ${hora}\n` +
+      `💰 Importe: ${cantidad.toFixed(2)} €`;
+
+    mensaje = `💸 *He recibido un adelanto*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n💰 *Importe:* ${cantidad.toFixed(2)} €`;
+  } else {
+    detalleAdelanto =
+      `💸 Adelanto solicitado\n` +
+      `👷 Empleado: ${nombre}\n` +
+      `📅 Fecha: ${fecha}\n` +
+      `🕒 Hora: ${hora}\n` +
+      `💰 Importe: ${adelantoTexto}`;
+
+    mensaje = `💸 *He recibido un adelanto*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n💰 *Importe:* ${adelantoTexto}`;
   }
+
+  await guardarEnSheet(empleado, fecha, hora, "Adelanto", detalleAdelanto);
+  await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
+  await refrescarTeclado(chatId);
+  return;
+}
 
   // Entrada / Salida
   if (texto === "🟢 Entrada" || texto === "🔴 Salida") {
@@ -251,13 +268,11 @@ bot.on("location", async (msg) => {
   `👷 Empleado: ${nombre}\n` +
   `📅 Fecha: ${fecha}\n` +
   `🕒 Hora: ${hora}\n` +
-  `=HYPERLINK("https://maps.google.com/?q=${lat},${lon}", "🌍 Ver ubicación")`;
-
-await guardarEnSheet(empleado, fecha, hora, "Ubicación", detalleUbicacion);
-
-  const mensaje = `📍 *Ubicación registrada*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n🌍 [Ver ubicación](${mapsLink})`;
-  await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
-  await refrescarTeclado(chatId);
+  `🌍 Ver ubicación: https://maps.google.com/?q=${lat},${lon}`;
+   await guardarEnSheet(empleado, fecha, hora, "Ubicación", detalleUbicacion);
+   const mensaje = `📍 *Ubicación registrada*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n🌍 [Ver ubicación](${mapsLink})`;
+   await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
+   await refrescarTeclado(chatId);
   
 });
 bot.onText(/\/ayuda/, async (msg) => {
