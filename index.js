@@ -94,7 +94,7 @@ bot.on("message", async (msg) => {
   const fecha = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid" }).format(ahora);
   const hora = ahora.toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour12: false });
 
- // Comando Adelanto (parte 1)
+// Comando Adelanto (parte 1)
 if (texto === "💰 Adelanto") {
   return bot.sendMessage(chatId, "💶 ¿Cuánto dinero necesitas?", {
     reply_markup: { force_reply: true }
@@ -102,18 +102,21 @@ if (texto === "💰 Adelanto") {
 }
 
 // Respuesta a solicitud de adelanto (parte 2)
-if (!/^(\d+(?:[.,]\d{1,2})?)$/.test(adelantoTexto)) {
-  await bot.sendMessage(chatId, "⚠️ Solo puedes escribir el importe en números. Ejemplo: `150` o `30,50`", {
-    parse_mode: "Markdown"
-  });
+if (msg.reply_to_message?.text.includes("💶 ¿Cuánto dinero necesitas?")) {
+  const adelantoTexto = texto.trim();
 
-  // Repetimos la pregunta con force_reply para que vuelva a procesar correctamente
-  await bot.sendMessage(chatId, "💶 ¿Cuánto dinero necesitas?", {
-    reply_markup: { force_reply: true }
-  });
+  if (!/^(\d+(?:[.,]\d{1,2})?)$/.test(adelantoTexto)) {
+    await bot.sendMessage(chatId, "⚠️ Solo puedes escribir el importe en números. Ejemplo: `150` o `30,50`", {
+      parse_mode: "Markdown"
+    });
 
-  return;
-}
+    // Volver a mostrar la pregunta con force_reply
+    await bot.sendMessage(chatId, "💶 ¿Cuánto dinero necesitas?", {
+      reply_markup: { force_reply: true }
+    });
+
+    return;
+  }
 
   const cantidad = parseFloat(adelantoTexto.replace(",", "."));
 
@@ -124,12 +127,9 @@ if (!/^(\d+(?:[.,]\d{1,2})?)$/.test(adelantoTexto)) {
     `🕒 Hora: ${hora}\n` +
     `💰 Importe: ${cantidad.toFixed(2)} €`;
 
-  const mensaje =
+  const mensaje = 
     `💸 *He recibido un adelanto*\n\n` +
-    `👷 *Empleado:* ${nombre}\n` +
-    `📅 *Fecha:* ${fecha}\n` +
-    `🕒 *Hora:* ${hora}\n` +
-    `💰 *Importe:* ${cantidad.toFixed(2)} €`;
+    `👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n💰 *Importe:* ${cantidad.toFixed(2)} €`;
 
   await guardarEnSheet(empleado, fecha, hora, "Adelanto", detalleAdelanto);
   await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
