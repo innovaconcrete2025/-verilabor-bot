@@ -181,7 +181,7 @@ function esFechaValidaDelMes(fechaTexto, mesActual, añoActual) {
   );
 }
 
-  else if (texto === "📊 Resumen") {
+  if (texto === "📊 Resumen") {
     const ahora = new Date();
 
     const res = await sheets.spreadsheets.values.get({
@@ -285,7 +285,7 @@ bot.on("location", async (msg) => {
 }); // <-- CIERRE CORRECTO del bot.on("location", ...)
 
 
-else if (texto === "ℹ️ Ver ayuda del bot") {
+if (texto === "ℹ️ Ver ayuda del bot") {
   const ayudaTexto = `ℹ️ *Ayuda del Bot Verilabor*\n\n` +
     `Estas son las funciones disponibles:\n\n` +
     `🟢 *Entrada*: Registra tu hora de entrada al trabajo. Luego debes enviar tu ubicación.\n` +
