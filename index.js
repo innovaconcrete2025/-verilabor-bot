@@ -104,7 +104,13 @@ bot.on("message", async (msg) => {
   // Respuesta a solicitud de adelanto (parte 2)
   if (msg.reply_to_message?.text.includes("💶 ¿Cuánto dinero necesitas?")) {
     const adelanto = texto;
-    await guardarEnSheet(empleado, fecha, hora, "Adelanto", `${adelanto} €`);
+    const detalleAdelanto =
+  `💸 Adelanto solicitado\n` +
+  `👷 Empleado: ${nombre}\n` +
+  `📅 Fecha: ${fecha}\n` +
+  `🕒 Hora: ${hora}\n` +
+  `💰 Importe: ${adelanto} €`;
+    await guardarEnSheet(empleado, fecha, hora, "Adelanto", detalleAdelanto);
     const mensaje = `💸 *He recibido un adelanto*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n💰 *Importe:* ${adelanto}€`;
     await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
     await refrescarTeclado(chatId);
@@ -245,7 +251,7 @@ bot.on("location", async (msg) => {
   `👷 Empleado: ${nombre}\n` +
   `📅 Fecha: ${fecha}\n` +
   `🕒 Hora: ${hora}\n` +
-  `🌍 Ver ubicación: ${mapsLink}`;
+  `=HYPERLINK("https://maps.google.com/?q=${lat},${lon}", "🌍 Ver ubicación")`;
 
 await guardarEnSheet(empleado, fecha, hora, "Ubicación", detalleUbicacion);
 
