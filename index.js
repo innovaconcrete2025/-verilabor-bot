@@ -181,74 +181,72 @@ function esFechaValidaDelMes(fechaTexto, mesActual, añoActual) {
   );
 }
 
-bot.onText(/📊 Resumen/, async (msg) => {
-  const userId = msg.from.id;
-  const empleado = EMPLEADOS[userId];
-  if (!empleado) return;
+  else if (texto === "📊 Resumen") {
+    const ahora = new Date();
 
-  const canalId = empleado.canal_id;
-  const sheetId = empleado.sheet_id;
-  const ahora = new Date();
+    const res = await sheets.spreadsheets.values.get({
+      spreadsheetId: sheetId,
+      range: "A:H"
+    });
 
-  const res = await sheets.spreadsheets.values.get({
-    spreadsheetId: sheetId,
-    range: "A:H"
-  });
+    const filas = res.data.values || [];
+    const mesActual = ahora.getMonth() + 1;
+    const añoActual = ahora.getFullYear();
 
-  const filas = res.data.values || [];
-  const mesActual = ahora.getMonth() + 1;
-  const añoActual = ahora.getFullYear();
+    let entradas = 0;
+    let salidas = 0;
+    let adelantos = 0;
+    let totalAdelanto = 0;
+    let detalleAdelantos = [];
+    let ausencias = 0;
+    let diasTrabajados = new Set();
 
-  let entradas = 0;
-  let salidas = 0;
-  let adelantos = 0;
-  let totalAdelanto = 0;
-  let detalleAdelantos = [];
-  let ausencias = 0;
-  let diasTrabajados = new Set();
+    for (let i = 2; i < filas.length; i++) {
+      const [fechaF, , entrada, salida, , adelanto, ausencia] = filas[i];
+      try {
+        if (!esFechaValidaDelMes(fechaF, mesActual, añoActual)) continue;
+        const fechaKey = fechaF;
 
-  for (let i = 2; i < filas.length; i++) {
-    const [fechaF, , entrada, salida, , adelanto, ausencia] = filas[i];
-    try {
-    if (!esFechaValidaDelMes(fechaF, mesActual, añoActual)) continue;
-    const fechaKey = fechaF; // Ya está validada
-
-      if (entrada) entradas++, diasTrabajados.add(fechaKey);
-      if (salida) salidas++, diasTrabajados.add(fechaKey);
-      if (ausencia?.includes("🚫")) ausencias++;
-     if (adelanto) {
-  const match = adelanto.match(/💰 Importe:\s*([\d.,]+)/);
-  if (match && match[1]) {
-    const cantidad = parseFloat(match[1].replace(",", "."));
-    if (!isNaN(cantidad)) {
-      adelantos++;
-      totalAdelanto += cantidad;
-      detalleAdelantos.push(`- ${fechaKey} → ${cantidad.toFixed(2)} €`);
+        if (entrada) entradas++, diasTrabajados.add(fechaKey);
+        if (salida) salidas++, diasTrabajados.add(fechaKey);
+        if (ausencia?.includes("🚫")) ausencias++;
+        if (adelanto) {
+          const match = adelanto.match(/💰 Importe:\s*([\d.,]+)/);
+          if (match && match[1]) {
+            const cantidad = parseFloat(match[1].replace(",", "."));
+            if (!isNaN(cantidad)) {
+              adelantos++;
+              totalAdelanto += cantidad;
+              detalleAdelantos.push(`- ${fechaKey} → ${cantidad.toFixed(2)} €`);
+            }
+          }
+        }
+      } catch (e) {
+        continue;
+      }
     }
+
+    const resumenTexto = `📊 *Resumen actual*\n\n✅ Entradas: ${entradas}\n🔚 Salidas: ${salidas}\n📅 Días trabajados: ${diasTrabajados.size}\n🚫 Ausencias: ${ausencias}\n💰 Adelantos:\n${detalleAdelantos.join("\n") || "-"}\n💶 Total: ${totalAdelanto.toFixed(2)} €`;
+
+    await bot.sendMessage(canalId, resumenTexto, { parse_mode: "Markdown" });
+
+    const fecha = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid" }).format(ahora);
+    const hora = ahora.toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour12: false });
+
+    await sheets.spreadsheets.values.append({
+      spreadsheetId: sheetId,
+      range: "A1:H1",
+      valueInputOption: "USER_ENTERED",
+      requestBody: {
+        values: [[fecha, hora, "", "", "", "", "", resumenTexto]]
+      }
+    });
+
+    await bot.sendMessage(chatId, "✅ Resumen enviado.");
+    return;
+  } else {
+    await mostrarMenu(chatId);
   }
-}
-
-    } catch (e) {
-      continue;
-    }
-  }
-
-  const resumenTexto = `📊 *Resumen actual*\n\n✅ Entradas: ${entradas}\n🔚 Salidas: ${salidas}\n📅 Días trabajados: ${diasTrabajados.size}\n🚫 Ausencias: ${ausencias}\n💰 Adelantos:\n${detalleAdelantos.join("\n") || "-"}\n💶 Total: ${totalAdelanto.toFixed(2)} €`;
-
-  await bot.sendMessage(canalId, resumenTexto, { parse_mode: "Markdown" });
-
-  const fecha = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid" }).format(ahora);
-  const hora = ahora.toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour12: false });
-
-  await sheets.spreadsheets.values.append({
-    spreadsheetId: sheetId,
-    range: "A1:H1",
-    valueInputOption: "USER_ENTERED",
-    requestBody: {
-      values: [[fecha, hora, "", "", "", "", "", resumenTexto]]
-    }
-  });
-  await refrescarTeclado(msg.chat.id);
 });
 
 bot.on("location", async (msg) => {
@@ -287,8 +285,7 @@ bot.on("location", async (msg) => {
 }); // <-- CIERRE CORRECTO del bot.on("location", ...)
 
 
-bot.onText(/\/ayuda/, async (msg) => {
-  const chatId = msg.chat.id;
+else if (texto === "ℹ️ Ver ayuda del bot") {
   const ayudaTexto = `ℹ️ *Ayuda del Bot Verilabor*\n\n` +
     `Estas son las funciones disponibles:\n\n` +
     `🟢 *Entrada*: Registra tu hora de entrada al trabajo. Luego debes enviar tu ubicación.\n` +
@@ -301,4 +298,6 @@ bot.onText(/\/ayuda/, async (msg) => {
     `Si tienes dudas, contacta con el administrador.`;
 
   await bot.sendMessage(chatId, ayudaTexto, { parse_mode: "Markdown" });
-});
+  return;
+}
+
