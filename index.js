@@ -160,6 +160,8 @@ bot.on("message", async (msg) => {
     await bot.sendMessage(chatId, "✅ Ausencia registrada correctamente.");
     return;
   }
+
+  await mostrarMenu(chatId);
 });
 
 
