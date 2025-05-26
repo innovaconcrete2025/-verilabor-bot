@@ -16,16 +16,16 @@ const EMPLEADOS = {
 // Inicializamos el bot y eliminamos cualquier webhook residual
 const bot = new TelegramBot(TELEGRAM_TOKEN, { polling: true });
 bot.setWebHook(''); // Eliminar cualquier Webhook residual
-// Configurar comandos visibles en el botón azul del clip 📎 de Telegram
+// Mostrar solo el botón azul de Menú al lado del clip 📎
 bot.setMyCommands([
-  { command: "start", description: "Mostrar el menú principal" },
-  { command: "entrada", description: "Registrar entrada" },
-  { command: "salida", description: "Registrar salida" },
-  { command: "adelanto", description: "Solicitar adelanto" },
-  { command: "ausencia", description: "Notificar que no trabajas hoy" },
-  { command: "resumen", description: "Ver resumen del mes actual" },
-  { command: "ayuda", description: "Ver ayuda de uso" }
+  { command: "menu", description: "Mostrar el menú principal" }
 ]);
+
+// Cuando el usuario pulsa el botón azul /menu, mostramos los botones grandes
+bot.onText(/\/menu/, async (msg) => {
+  await bot.sendMessage(msg.chat.id, "Acciones disponibles 👇");
+  await refrescarTeclado(msg.chat.id);
+});
 
 
 const auth = new google.auth.GoogleAuth({
