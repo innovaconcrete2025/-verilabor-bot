@@ -272,8 +272,6 @@ bot.on("location", async (msg) => {
   await refrescarTeclado(chatId);
 });
 
-  
-});
 bot.onText(/\/ayuda/, async (msg) => {
   const chatId = msg.chat.id;
   const ayudaTexto = `ℹ️ *Ayuda del Bot Verilabor*\n\n` +
