@@ -86,6 +86,7 @@ bot.on("message", async (msg) => {
 
   const nombre = empleado.nombre;
   const canalId = empleado.canal_id;
+  const sheetId = empleado.sheet_id;
   const texto = msg.text?.trim();
 
   const ahora = new Date();
@@ -161,29 +162,7 @@ bot.on("message", async (msg) => {
     return;
   }
 
-  await mostrarMenu(chatId);
-});
-
-
-function esFechaValidaDelMes(fechaTexto, mesActual, añoActual) {
-  const partes = fechaTexto.split("/");
-  if (partes.length !== 3) return false;
-
-  const [dia, mes, año] = partes.map(Number);
-  if (!dia || !mes || !año) return false;
-
-  const fecha = new Date(año, mes - 1, dia);
-  return (
-    fecha instanceof Date &&
-    !isNaN(fecha) &&
-    fecha.getMonth() + 1 === mesActual &&
-    fecha.getFullYear() === añoActual
-  );
-}
-
   if (texto === "📊 Resumen") {
-    const ahora = new Date();
-
     const res = await sheets.spreadsheets.values.get({
       spreadsheetId: sheetId,
       range: "A:H"
@@ -230,9 +209,6 @@ function esFechaValidaDelMes(fechaTexto, mesActual, añoActual) {
 
     await bot.sendMessage(canalId, resumenTexto, { parse_mode: "Markdown" });
 
-    const fecha = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid" }).format(ahora);
-    const hora = ahora.toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour12: false });
-
     await sheets.spreadsheets.values.append({
       spreadsheetId: sheetId,
       range: "A1:H1",
@@ -244,60 +220,23 @@ function esFechaValidaDelMes(fechaTexto, mesActual, añoActual) {
 
     await bot.sendMessage(chatId, "✅ Resumen enviado.");
     return;
-  } else {
-    await mostrarMenu(chatId);
   }
+
+  if (texto === "ℹ️ Ver ayuda del bot") {
+    const ayudaTexto = `ℹ️ *Ayuda del Bot Verilabor*\n\n` +
+      `Estas son las funciones disponibles:\n\n` +
+      `🟢 *Entrada*: Registra tu hora de entrada al trabajo. Luego debes enviar tu ubicación.\n` +
+      `🔴 *Salida*: Registra tu hora de salida. También te pedirá tu ubicación.\n` +
+      `💰 *Adelanto*: Solicita un adelanto especificando la cantidad. Se notificará a la empresa.\n` +
+      `🚫 *No trabajo hoy*: Marca tu ausencia en el día actual.\n` +
+      `📊 *Resumen*: Muestra un resumen del mes actual (entradas, salidas, ausencias y adelantos).\n\n` +
+      `📍 *Ubicación*: Se solicita automáticamente al fichar entrada o salida. Asegúrate de tener el GPS activo.\n\n` +
+      `✅ *Menú principal*: Escribe /start para mostrar el menú en cualquier momento.\n\n` +
+      `Si tienes dudas, contacta con el administrador.`;
+
+    await bot.sendMessage(chatId, ayudaTexto, { parse_mode: "Markdown" });
+    return;
+  }
+
+  await mostrarMenu(chatId);
 });
-
-bot.on("location", async (msg) => {
-  const chatId = msg.chat.id;
-  const userId = msg.from.id;
-  const empleado = EMPLEADOS[userId];
-  if (!empleado) return;
-
-  const lat = msg.location.latitude;
-  const lon = msg.location.longitude;
-  const mapsLink = `https://maps.google.com/?q=${lat},${lon}`;  // <--- solo aquí
-
-  const ahora = new Date();
-  const fecha = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid" }).format(ahora);
-  const hora = ahora.toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour12: false });
-
-  const nombre = empleado.nombre;
-  const canalId = empleado.canal_id;
-
-  const detalleUbicacion =
-  `📍 Ubicación registrada\n` +
-  `👷 Empleado: ${nombre}\n` +
-  `📅 Fecha: ${fecha}\n` +
-  `🕒 Hora: ${hora}\n` +
-  `🌍 Ver ubicación: https://maps.google.com/?q=${lat},${lon}`;
-
-
-  await guardarEnSheet(empleado, fecha, hora, "Ubicación", detalleUbicacion);
-
-  const mensaje = `📍 *Ubicación registrada*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n🌍 [Ver ubicación](${mapsLink})`;
-  await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
-
-  await bot.sendMessage(msg.chat.id, "✅ Resumen enviado.");
-  await refrescarTeclado(msg.chat.id);
-
-}); // <-- CIERRE CORRECTO del bot.on("location", ...)
-
-
-if (texto === "ℹ️ Ver ayuda del bot") {
-  const ayudaTexto = `ℹ️ *Ayuda del Bot Verilabor*\n\n` +
-    `Estas son las funciones disponibles:\n\n` +
-    `🟢 *Entrada*: Registra tu hora de entrada al trabajo. Luego debes enviar tu ubicación.\n` +
-    `🔴 *Salida*: Registra tu hora de salida. También te pedirá tu ubicación.\n` +
-    `💰 *Adelanto*: Solicita un adelanto especificando la cantidad. Se notificará a la empresa.\n` +
-    `🚫 *No trabajo hoy*: Marca tu ausencia en el día actual.\n` +
-    `📊 *Resumen*: Muestra un resumen del mes actual (entradas, salidas, ausencias y adelantos).\n\n` +
-    `📍 *Ubicación*: Se solicita automáticamente al fichar entrada o salida. Asegúrate de tener el GPS activo.\n\n` +
-    `✅ *Menú principal*: Escribe /start para mostrar el menú en cualquier momento.\n\n` +
-    `Si tienes dudas, contacta con el administrador.`;
-
-  await bot.sendMessage(chatId, ayudaTexto, { parse_mode: "Markdown" });
-  return;
-}
-
