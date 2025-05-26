@@ -27,6 +27,13 @@ bot.onText(/\/menu/, async (msg) => {
   await refrescarTeclado(msg.chat.id)
 });
 
+// ✅ Aquí va el bloque para /start
+bot.onText(/\/start/, async (msg) => {
+  const chatId = msg.chat.id;
+  await bot.sendMessage(chatId, "¡Bienvenido! Usa el menú para registrar tu actividad.");
+  await refrescarTeclado(chatId);
+});
+
 
 const auth = new google.auth.GoogleAuth({
   credentials: GOOGLE_CREDENTIALS,
