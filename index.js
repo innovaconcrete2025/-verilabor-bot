@@ -101,34 +101,28 @@ bot.on("message", async (msg) => {
     });
   }
 
-  // Respuesta a solicitud de adelanto (parte 2)
- if (msg.reply_to_message?.text.includes("💶 ¿Cuánto dinero necesitas?")) {
+// Respuesta a solicitud de adelanto (parte 2)
+if (msg.reply_to_message?.text.includes("💶 ¿Cuánto dinero necesitas?")) {
   const adelantoTexto = texto.trim();
-  const match = adelantoTexto.match(/(\d+(?:[.,]\d+)?)/);
-  const cantidad = match ? parseFloat(match[1].replace(",", ".")) : null;
 
-  let detalleAdelanto;
-  let mensaje;
-
-  if (cantidad !== null) {
-    detalleAdelanto =
-      `💸 Adelanto solicitado\n` +
-      `👷 Empleado: ${nombre}\n` +
-      `📅 Fecha: ${fecha}\n` +
-      `🕒 Hora: ${hora}\n` +
-      `💰 Importe: ${cantidad.toFixed(2)} €`;
-
-    mensaje = `💸 *He recibido un adelanto*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n💰 *Importe:* ${cantidad.toFixed(2)} €`;
-  } else {
-    detalleAdelanto =
-      `💸 Adelanto solicitado\n` +
-      `👷 Empleado: ${nombre}\n` +
-      `📅 Fecha: ${fecha}\n` +
-      `🕒 Hora: ${hora}\n` +
-      `💰 Importe: ${adelantoTexto}`;
-
-    mensaje = `💸 *He recibido un adelanto*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n💰 *Importe:* ${adelantoTexto}`;
+  // Solo se permiten números con coma o punto decimal, sin letras
+  if (!/^(\d+(?:[.,]\d{1,2})?)$/.test(adelantoTexto)) {
+    await bot.sendMessage(chatId, "⚠️ Solo puedes escribir el importe en números. Ejemplo: `150` o `30,50`", {
+      parse_mode: "Markdown"
+    });
+    return;
   }
+
+  const cantidad = parseFloat(adelantoTexto.replace(",", "."));
+
+  const detalleAdelanto =
+    `💸 Adelanto solicitado\n` +
+    `👷 Empleado: ${nombre}\n` +
+    `📅 Fecha: ${fecha}\n` +
+    `🕒 Hora: ${hora}\n` +
+    `💰 Importe: ${cantidad.toFixed(2)} €`;
+
+  const mensaje = `💸 *He recibido un adelanto*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n💰 *Importe:* ${cantidad.toFixed(2)} €`;
 
   await guardarEnSheet(empleado, fecha, hora, "Adelanto", detalleAdelanto);
   await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
@@ -263,12 +257,13 @@ bot.on("location", async (msg) => {
   const nombre = empleado.nombre;
   const canalId = empleado.canal_id;
 
+  const mapsLink = `https://maps.google.com/?q=${lat},${lon}`;
   const detalleUbicacion =
   `📍 Ubicación registrada\n` +
   `👷 Empleado: ${nombre}\n` +
   `📅 Fecha: ${fecha}\n` +
   `🕒 Hora: ${hora}\n` +
-  `🌍 Ver ubicación: https://maps.google.com/?q=${lat},${lon}`;
+  `=HYPERLINK("${mapsLink}", "🌍 Ver ubicación")`;
    await guardarEnSheet(empleado, fecha, hora, "Ubicación", detalleUbicacion);
    const mensaje = `📍 *Ubicación registrada*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n🌍 [Ver ubicación](${mapsLink})`;
    await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
