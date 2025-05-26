@@ -122,7 +122,7 @@ if (msg.reply_to_message?.text.includes("💶 ¿Cuánto dinero necesitas?")) {
       parse_mode: "Markdown"
     });
 
-    // Volver a mostrar la pregunta con force_reply
+    // Repetimos la pregunta con force_reply si hay error
     await bot.sendMessage(chatId, "💶 ¿Cuánto dinero necesitas?", {
       reply_markup: { force_reply: true }
     });
@@ -139,51 +139,52 @@ if (msg.reply_to_message?.text.includes("💶 ¿Cuánto dinero necesitas?")) {
     `🕒 Hora: ${hora}\n` +
     `💰 Importe: ${cantidad.toFixed(2)} €`;
 
-  const mensaje = 
+  const mensaje =
     `💸 *He recibido un adelanto*\n\n` +
     `👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n💰 *Importe:* ${cantidad.toFixed(2)} €`;
 
-await guardarEnSheet(empleado, fecha, hora, "Adelanto", detalleAdelanto);
-await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
+  await guardarEnSheet(empleado, fecha, hora, "Adelanto", detalleAdelanto);
+  await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
 
-await bot.sendMessage(chatId, "✅ Adelanto registrado correctamente.", {
-  reply_markup: { remove_keyboard: true }
-});
+  await bot.sendMessage(chatId, "✅ Adelanto registrado correctamente.");
+  await refrescarTeclado(chatId); // <-- Esto mostrará el botón azul
 
-return;
+  return;
 }
 
-  // Entrada / Salida
-  if (texto === "🟢 Entrada" || texto === "🔴 Salida") {
-    const tipo = texto.includes("Entrada") ? "Entrada" : "Salida";
-    const icono = tipo === "Entrada" ? "🟢" : "🔴";
-    await guardarEnSheet(empleado, fecha, hora, tipo, `${icono} ${tipo}`);
-    const mensaje = `🕓 *${icono} ${tipo} registrada*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}`;
-    await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
-    await bot.sendMessage(chatId, "✅ Fichaje registrado correctamente.", {
-  reply_markup: { remove_keyboard: true }
-});
 
-    return bot.sendMessage(chatId, `📍 Ahora envía tu ubicación para completar el fichaje de *${tipo}*`, {
-      parse_mode: "Markdown",
-      reply_markup: {
-        keyboard: [[{ text: "📍 Enviar ubicación", request_location: true }]],
-        resize_keyboard: true,
-        one_time_keyboard: true
-      }
-    });
-  }
+  // Entrada / Salida
+if (texto === "🟢 Entrada" || texto === "🔴 Salida") {
+  const tipo = texto.includes("Entrada") ? "Entrada" : "Salida";
+  const icono = tipo === "Entrada" ? "🟢" : "🔴";
+
+  await guardarEnSheet(empleado, fecha, hora, tipo, `${icono} ${tipo}`);
+
+  const mensaje = `🕓 *${icono} ${tipo} registrada*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}`;
+  await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
+
+  await bot.sendMessage(chatId, "✅ Fichaje registrado correctamente.");
+  await refrescarTeclado(chatId);
+
+  return bot.sendMessage(chatId, `📍 Ahora envía tu ubicación para completar el fichaje de *${tipo}*`, {
+    parse_mode: "Markdown",
+    reply_markup: {
+      keyboard: [[{ text: "📍 Enviar ubicación", request_location: true }]],
+      resize_keyboard: true,
+      one_time_keyboard: true
+    }
+  });
+}
 
   // Ausencia
 if (texto === "🚫 No trabajo hoy") {
   const mensaje = `🚫 *Aviso de ausencia*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n📌 Ha notificado que no trabajará hoy.`;
-  
+
   await guardarEnSheet(empleado, fecha, hora, "Ausencia", mensaje);
   await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
 
-  await bot.sendMessage(chatId, "✅ Ausencia registrada correctamente.", {
-    reply_markup: { remove_keyboard: true }
-  });
+  await bot.sendMessage(chatId, "✅ Ausencia registrada correctamente.");
+  await refrescarTeclado(chatId);
 
   return;
 }
@@ -306,8 +307,9 @@ bot.on("location", async (msg) => {
   const mensaje = `📍 *Ubicación registrada*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n🌍 [Ver ubicación](${mapsLink})`;
   await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
 
- await bot.sendMessage(msg.chat.id, "✅ Resumen enviado.", {
-  reply_markup: { remove_keyboard: true }
+  await bot.sendMessage(msg.chat.id, "✅ Resumen enviado.");
+  await refrescarTeclado(msg.chat.id);
+
 });
 }); // <-- CIERRE CORRECTO del bot.on("location", ...)
 
