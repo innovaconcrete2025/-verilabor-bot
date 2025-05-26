@@ -175,17 +175,18 @@ return;
   }
 
   // Ausencia
-  if (texto === "🚫 No trabajo hoy") {
-    const mensaje = `🚫 *Aviso de ausencia*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n📌 Ha notificado que no trabajará hoy.`;
-    await guardarEnSheet(empleado, fecha, hora, "Ausencia", mensaje);
-    await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
+if (texto === "🚫 No trabajo hoy") {
+  const mensaje = `🚫 *Aviso de ausencia*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n📌 Ha notificado que no trabajará hoy.`;
+  
+  await guardarEnSheet(empleado, fecha, hora, "Ausencia", mensaje);
+  await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
 
-    await bot.sendMessage(chatId, "✅ Ausencia registrada correctamente.", {
-      reply_markup: { remove_keyboard: true }
-});
+  await bot.sendMessage(chatId, "✅ Ausencia registrada correctamente.", {
+    reply_markup: { remove_keyboard: true }
+  });
 
-
-  }
+  return;
+}
 
 });
 
@@ -305,9 +306,11 @@ bot.on("location", async (msg) => {
   const mensaje = `📍 *Ubicación registrada*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n🌍 [Ver ubicación](${mapsLink})`;
   await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
 
-  await bot.sendMessage(msg.chat.id, "✅ Resumen enviado.", {
+ await bot.sendMessage(msg.chat.id, "✅ Resumen enviado.", {
   reply_markup: { remove_keyboard: true }
 });
+}); // <-- CIERRE CORRECTO del bot.on("location", ...)
+
 
 bot.onText(/\/ayuda/, async (msg) => {
   const chatId = msg.chat.id;
