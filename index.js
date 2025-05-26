@@ -24,7 +24,7 @@ bot.setMyCommands([
 // Cuando el usuario pulsa el botón azul /menu, mostramos los botones grandes
 bot.onText(/\/menu/, async (msg) => {
   await bot.sendMessage(msg.chat.id, "Acciones disponibles 👇");
-  await refrescarTeclado(msg.chat.id);
+  await refrescarTeclado(msg.chat.id)
 });
 
 
@@ -35,7 +35,7 @@ const auth = new google.auth.GoogleAuth({
 const sheets = google.sheets({ version: "v4", auth });
 
 function refrescarTeclado(chatId) {
-  return bot.sendMessage(chatId, "Pulsa el botón azul 'Menú' 👇", {
+  return bot.sendMessage(chatId, " ", {
     reply_markup: {
       keyboard: [[{ text: "Menú" }]],
       resize_keyboard: true,
@@ -43,6 +43,7 @@ function refrescarTeclado(chatId) {
     }
   });
 }
+
 
 
 async function guardarEnSheet(empleado, fecha, hora, tipo, detalle) {
