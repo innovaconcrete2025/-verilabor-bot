@@ -40,9 +40,27 @@ function refrescarTeclado(chatId) {
 }
 
 async function guardarEnSheet(empleado, fecha, hora, tipo, detalle) {
+  const nombre = empleado.nombre;
+
+  // Mensajes detallados para Entrada y Salida
+  let mensajeDetallado = "";
+  if (tipo === "Entrada") {
+    mensajeDetallado =
+      `🕓 🟢 Entrada registrada\n` +
+      `👷 Empleado: ${nombre}\n` +
+      `📅 Fecha: ${fecha}\n` +
+      `🕒 Hora: ${hora}`;
+  } else if (tipo === "Salida") {
+    mensajeDetallado =
+      `🕓 🔴 Salida registrada\n` +
+      `👷 Empleado: ${nombre}\n` +
+      `📅 Fecha: ${fecha}\n` +
+      `🕒 Hora: ${hora}`;
+  }
+
   const row = {
-    Entrada: [fecha, hora, "🟢 Entrada", "", "", "", "", ""],
-    Salida: [fecha, hora, "", "🔴 Salida", "", "", "", ""],
+    Entrada: [fecha, hora, mensajeDetallado, "", "", "", "", ""],
+    Salida: [fecha, hora, "", mensajeDetallado, "", "", "", ""],
     Ubicación: [fecha, hora, "", "", detalle, "", "", ""],
     Adelanto: [fecha, hora, "", "", "", detalle, "", ""],
     Ausencia: [fecha, hora, "", "", "", "", detalle, ""],
