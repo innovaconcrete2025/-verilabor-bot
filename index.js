@@ -58,6 +58,8 @@ async function guardarEnSheet(empleado, fecha, hora, tipo, detalle) {
 }
 
 bot.onText(/\/start/, async (msg) => {
+  const texto = `✅ Bot iniciado correctamente.\n\nPulsa el botón azul o escribe un comando para comenzar.\n\nUsa /ayuda si necesitas ver todas las opciones disponibles.`;
+  await bot.sendMessage(msg.chat.id, texto);
 });
 
 bot.on("message", async (msg) => {
@@ -124,7 +126,7 @@ bot.on("message", async (msg) => {
     await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
     await bot.sendMessage(chatId, "✅ Fichaje registrado correctamente.");
 
-    return bot.sendMessage(chatId, `📌 Ahora envía tu ubicación para completar el fichaje de *${tipo}*`, {
+    return bot.sendMessage(chatId, `📍 Ahora envía tu ubicación para completar el fichaje de *${tipo}*`, {
       parse_mode: "Markdown",
       reply_markup: {
         keyboard: [[{ text: "📍 Enviar ubicación", request_location: true }]],
@@ -134,8 +136,8 @@ bot.on("message", async (msg) => {
     });
   }
 
-  if (texto === "❌ No trabajo hoy") {
-    const mensaje = `❌ *Aviso de ausencia*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n📌 Ha notificado que no trabajará hoy.`;
+  if (texto === "🚫 No trabajo hoy") {
+    const mensaje = `🚫 *Aviso de ausencia*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n📌 Ha notificado que no trabajará hoy.`;
 
     await guardarEnSheet(empleado, fecha, hora, "Ausencia", mensaje);
     await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
