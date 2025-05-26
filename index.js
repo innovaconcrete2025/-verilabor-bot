@@ -23,16 +23,6 @@ const auth = new google.auth.GoogleAuth({
 });
 const sheets = google.sheets({ version: "v4", auth });
 
-function refrescarTeclado(chatId) {
-  return bot.sendMessage(chatId, "📋 ¿Qué deseas hacer?", {
-    reply_markup: {
-      keyboard: [[{ text: "📋 Menú" }]],
-      resize_keyboard: true,
-      one_time_keyboard: false
-    }
-  });
-}
-
 
 async function guardarEnSheet(empleado, fecha, hora, tipo, detalle) {
   const nombre = empleado.nombre;
@@ -71,7 +61,6 @@ async function guardarEnSheet(empleado, fecha, hora, tipo, detalle) {
 }
 
 bot.onText(/\/start/, async (msg) => {
-  await refrescarTeclado(msg.chat.id);
 });
 
 
@@ -84,24 +73,7 @@ bot.on("message", async (msg) => {
   const nombre = empleado.nombre;
   const canalId = empleado.canal_id;
   const texto = msg.text?.trim();
-  if (texto === "📋 Menú") {
-  return bot.sendMessage(chatId, "Acciones disponibles 👇", {
-    reply_markup: {
-      keyboard: [
-        [{ text: "🟢 Entrada" }],
-        [{ text: "🔴 Salida" }],
-        [{ text: "💰 Adelanto" }],
-        [{ text: "🚫 No trabajo hoy" }],
-        [{ text: "📊 Resumen" }],
-        [{ text: "❌ Cancelar" }],
-        [{ text: "/ayuda" }]
-      ],
-      resize_keyboard: true,
-      one_time_keyboard: false
-    }
-  });
-}
-
+  
   const ahora = new Date();
   const fecha = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid" }).format(ahora);
   const hora = ahora.toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour12: false });
