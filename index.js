@@ -258,11 +258,12 @@ bot.on("location", async (msg) => {
   const canalId = empleado.canal_id;
 
   const detalleUbicacion =
-    `📍 Ubicación registrada\n` +
-    `👷 Empleado: ${nombre}\n` +
-    `📅 Fecha: ${fecha}\n` +
-    `🕒 Hora: ${hora}\n` +
-    `=HYPERLINK("${mapsLink}", "🌍 Ver ubicación")`;  // para Google Sheets
+  `📍 Ubicación registrada\n` +
+  `👷 Empleado: ${nombre}\n` +
+  `📅 Fecha: ${fecha}\n` +
+  `🕒 Hora: ${hora}\n` +
+  `🌍 Ver ubicación: https://maps.google.com/?q=${lat},${lon}`;
+
 
   await guardarEnSheet(empleado, fecha, hora, "Ubicación", detalleUbicacion);
 
