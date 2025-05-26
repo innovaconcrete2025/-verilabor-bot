@@ -42,7 +42,7 @@ const auth = new google.auth.GoogleAuth({
 const sheets = google.sheets({ version: "v4", auth });
 
 function refrescarTeclado(chatId) {
-  return bot.sendMessage(chatId, " ", {
+  return bot.sendMessage(chatId, "Selecciona una opción del menú 👇", {
     reply_markup: {
       keyboard: [[{ text: "Menú" }]],
       resize_keyboard: true,
