@@ -248,7 +248,7 @@ bot.on("location", async (msg) => {
 
   const lat = msg.location.latitude;
   const lon = msg.location.longitude;
-  const mapsLink = `https://maps.google.com/?q=${lat},${lon}`;
+  const mapsLink = `https://maps.google.com/?q=${lat},${lon}`;  // <--- solo aquí
 
   const ahora = new Date();
   const fecha = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid" }).format(ahora);
@@ -257,17 +257,21 @@ bot.on("location", async (msg) => {
   const nombre = empleado.nombre;
   const canalId = empleado.canal_id;
 
-  const mapsLink = `https://maps.google.com/?q=${lat},${lon}`;
   const detalleUbicacion =
-  `📍 Ubicación registrada\n` +
-  `👷 Empleado: ${nombre}\n` +
-  `📅 Fecha: ${fecha}\n` +
-  `🕒 Hora: ${hora}\n` +
-  `=HYPERLINK("${mapsLink}", "🌍 Ver ubicación")`;
-   await guardarEnSheet(empleado, fecha, hora, "Ubicación", detalleUbicacion);
-   const mensaje = `📍 *Ubicación registrada*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n🌍 [Ver ubicación](${mapsLink})`;
-   await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
-   await refrescarTeclado(chatId);
+    `📍 Ubicación registrada\n` +
+    `👷 Empleado: ${nombre}\n` +
+    `📅 Fecha: ${fecha}\n` +
+    `🕒 Hora: ${hora}\n` +
+    `=HYPERLINK("${mapsLink}", "🌍 Ver ubicación")`;  // para Google Sheets
+
+  await guardarEnSheet(empleado, fecha, hora, "Ubicación", detalleUbicacion);
+
+  const mensaje = `📍 *Ubicación registrada*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n🌍 [Ver ubicación](${mapsLink})`;
+  await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
+
+  await refrescarTeclado(chatId);
+});
+
   
 });
 bot.onText(/\/ayuda/, async (msg) => {
