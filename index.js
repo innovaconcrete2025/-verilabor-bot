@@ -12,9 +12,9 @@ const sheets = google.sheets({ version: "v4", auth });
 
 const { refrescarTeclado, guardarEnSheet } = require("./utils");
 
-bot.onText(/\/start/, async (msg) => {
-  await refrescarTeclado(msg.chat.id);
-});
+const { handleStart } = require("./handlers/start");
+bot.onText(/\/start/, handleStart);
+
 
 
 bot.on("message", async (msg) => {
