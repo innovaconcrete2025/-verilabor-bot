@@ -11,9 +11,9 @@ const { handleResumen } = require("./handlers/resumen");
 const { handleAyuda } = require("./handlers/ayuda");
 const { refrescarTeclado, guardarEnSheet } = require("./utils");
 const { iniciarEntrada } = require("./handlers/entrada");
+const estadoUsuario = {};
 const { handleStart } = require("./handlers/start");
 
-const estadoUsuario = {};
 
 bot.onText(/\/start/, handleStart);
 bot.on("message", async (msg) => {
@@ -52,8 +52,8 @@ if (msg.reply_to_message?.text.includes("💶 ¿Cuánto dinero necesitas?")) {
   return procesarAdelanto(msg, texto, ahora);
 }
 
-  if (texto === "🟢 Entrada") {
-  return iniciarEntrada(msg, ahora, estadoUsuario); // ✅ nuevo flujo modular
+if (texto === "🟢 Entrada") {
+  return iniciarEntrada(msg, ahora, estadoUsuario);
 }
 
   if (texto === "✅ Aceptar" && estadoUsuario[userId]) {
