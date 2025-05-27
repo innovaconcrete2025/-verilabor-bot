@@ -66,37 +66,49 @@ bot.on("message", async (msg) => {
   }
 
   if (texto === "✅ Aceptar" && estadoUsuario[userId]) {
-    const datos = estadoUsuario[userId];
-    const { tipo, fecha, hora, ubicacion, resumenTexto } = datos;
+  const datos = estadoUsuario[userId];
+  const { tipo, fecha, hora, ubicacion, resumenTexto } = datos;
 
-    if (tipo === "Entrada") {
-  return confirmarEntrada(msg, estadoUsuario);
+  if (tipo === "Entrada") {
+    return confirmarEntrada(msg, estadoUsuario);
+  }
+
+  if (tipo === "Salida") {
+    return confirmarSalida(msg, estadoUsuario);
+  }
+
+  if (tipo === "Ausencia") {
+    return confirmarAusencia(msg, estadoUsuario);
+  }
+
+  if (tipo === "Adelanto") {
+    return confirmarAdelanto(msg, estadoUsuario);
+  }
+
+  if (tipo === "Resumen") {
+    const canalId = empleado.canal_id;
+    const sheetId = empleado.sheet_id;
+
+    await bot.sendMessage(canalId, resumenTexto, { parse_mode: "Markdown" });
+
+    await sheets.spreadsheets.values.append({
+      spreadsheetId: sheetId,
+      range: "A1:H1",
+      valueInputOption: "USER_ENTERED",
+      requestBody: {
+        values: [[fecha, hora, "", "", "", "", "", resumenTexto]]
+      }
+    });
+
+    await bot.sendMessage(chatId, "✅ Resumen registrado correctamente.", {
+      reply_markup: { remove_keyboard: true }
+    });
+
+    delete estadoUsuario[userId];
+    await refrescarTeclado(chatId);
+    return;
+  }
 }
-
-      const mapsLink = `https://maps.google.com/?q=${ubicacion.lat},${ubicacion.lon}`;
-      const detalle =
-        `🕓 ${tipo === "Entrada" ? "🟢" : "🔴"} ${tipo} registrada\n` +
-        `👷 Empleado: ${nombre}\n` +
-        `📅 Fecha: ${fecha}\n` +
-        `🕒 Hora: ${hora}\n` +
-        `🌍 Ver ubicación: ${mapsLink}`;
-
-      const mensaje =
-        `🕓 *${tipo === "Entrada" ? "🟢" : "🔴"} ${tipo} registrada*\n\n` +
-        `👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n🌍 [Ver ubicación](${mapsLink})`;
-
-      await guardarEnSheet(empleado, fecha, hora, tipo, detalle);
-      await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
-
-      await bot.sendMessage(chatId, `✅ ${tipo} registrada correctamente.`, {
-        reply_markup: { remove_keyboard: true }
-      });
-
-      delete estadoUsuario[userId];
-      await refrescarTeclado(chatId);
-      return;
-    }
-
     if (tipo === "Ausencia") {
       return confirmarAusencia(msg, estadoUsuario);
     }
