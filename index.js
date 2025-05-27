@@ -63,13 +63,13 @@ if (texto === "✅ Aceptar" && estadoUsuario[userId]) {
   const datos = estadoUsuario[userId];
   const { tipo, fecha, hora, ubicacion } = datos;
 
-  if (!ubicacion) {
-    await bot.sendMessage(chatId, "⚠️ No se detectó ubicación. Intenta de nuevo.");
-    delete estadoUsuario[userId];
-    return refrescarTeclado(chatId);
-  }
-
   if (tipo === "Entrada" || tipo === "Salida") {
+    if (!ubicacion) {
+      await bot.sendMessage(chatId, "⚠️ No se detectó ubicación. Intenta de nuevo.");
+      delete estadoUsuario[userId];
+      return refrescarTeclado(chatId);
+    }
+
     const mapsLink = `https://maps.google.com/?q=${ubicacion.lat},${ubicacion.lon}`;
     const nombre = empleado.nombre;
     const canalId = empleado.canal_id;
@@ -96,25 +96,24 @@ if (texto === "✅ Aceptar" && estadoUsuario[userId]) {
     await refrescarTeclado(chatId);
     return;
   }
-}
 
-if (texto === "✅ Aceptar" && estadoUsuario[userId]?.tipo === "Ausencia") {
-  const { fecha, hora } = estadoUsuario[userId];
-  const nombre = empleado.nombre;
-  const canalId = empleado.canal_id;
+  if (tipo === "Ausencia") {
+    const nombre = empleado.nombre;
+    const canalId = empleado.canal_id;
 
-  const mensaje = `🚫 *Aviso de ausencia*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n📌 Ha notificado que no trabajará hoy.`;
+    const mensaje = `🚫 *Aviso de ausencia*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n📌 Ha notificado que no trabajará hoy.`;
 
-  await guardarEnSheet(empleado, fecha, hora, "Ausencia", mensaje);
-  await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
+    await guardarEnSheet(empleado, fecha, hora, "Ausencia", mensaje);
+    await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
 
-  await bot.sendMessage(chatId, "✅ Ausencia registrada correctamente.", {
-    reply_markup: { remove_keyboard: true }
-  });
+    await bot.sendMessage(chatId, "✅ Ausencia registrada correctamente.", {
+      reply_markup: { remove_keyboard: true }
+    });
 
-  delete estadoUsuario[userId];
-  await refrescarTeclado(chatId);
-  return;
+    delete estadoUsuario[userId];
+    await refrescarTeclado(chatId);
+    return;
+  }
 }
 
 if (texto === "❌ Cancelar") {
