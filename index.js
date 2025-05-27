@@ -102,7 +102,6 @@ setTimeout(() => {
   refrescarTeclado(chatId);
 }, 300);
 
-}
 
 if (texto === "❌ Cancelar") {
   delete estadoUsuario[userId];
