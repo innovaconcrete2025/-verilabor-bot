@@ -92,15 +92,20 @@ if (texto === "🟢 Entrada") {
 
     await guardarEnSheet(empleado, fecha, hora, tipo, detalle);
     await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
+
     await bot.sendMessage(chatId, `✅ ${tipo} registrada correctamente.`, {
-  reply_markup: { remove_keyboard: true }
-});
+      reply_markup: { remove_keyboard: true }
+    });
 
-delete estadoUsuario[userId];
+    delete estadoUsuario[userId];
 
-setTimeout(() => {
-  refrescarTeclado(chatId);
-}, 300);
+    setTimeout(() => {
+      refrescarTeclado(chatId);
+    }, 300);
+
+    return;
+  }
+}
 
 
 if (texto === "❌ Cancelar") {
