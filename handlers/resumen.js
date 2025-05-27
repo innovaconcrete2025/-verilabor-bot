@@ -1,7 +1,6 @@
 const bot = require("../bot");
 const sheets = require("../sheets");
 const { EMPLEADOS } = require("../config");
-const { refrescarTeclado } = require("../utils");
 
 function esFechaValidaDelMes(fechaTexto, mesActual, añoActual) {
   const partes = fechaTexto.split("/");
@@ -19,17 +18,14 @@ function esFechaValidaDelMes(fechaTexto, mesActual, añoActual) {
   );
 }
 
-async function handleResumen(msg) {
+async function handleResumen(msg, estadoUsuario) {
   const userId = msg.from.id;
   const empleado = EMPLEADOS[userId];
   if (!empleado) return;
 
-  const canalId = empleado.canal_id;
-  const sheetId = empleado.sheet_id;
   const ahora = new Date();
-
   const res = await sheets.spreadsheets.values.get({
-    spreadsheetId: sheetId,
+    spreadsheetId: empleado.sheet_id,
     range: "A:H"
   });
 
@@ -70,23 +66,27 @@ async function handleResumen(msg) {
     }
   }
 
-  const resumenTexto = `📊 *Resumen actual*\n\n✅ Entradas: ${entradas}\n🔚 Salidas: ${salidas}\n📅 Días trabajados: ${diasTrabajados.size}\n🚫 Ausencias: ${ausencias}\n💰 Adelantos:\n${detalleAdelantos.join("\n") || "-"}\n💶 Total: ${totalAdelanto.toFixed(2)} €`;
-
-  await bot.sendMessage(canalId, resumenTexto, { parse_mode: "Markdown" });
+  const resumenTexto =
+    `📊 *Resumen actual*\n\n✅ Entradas: ${entradas}\n🔚 Salidas: ${salidas}\n📅 Días trabajados: ${diasTrabajados.size}\n🚫 Ausencias: ${ausencias}\n💰 Adelantos:\n${detalleAdelantos.join("\n") || "-"}\n💶 Total: ${totalAdelanto.toFixed(2)} €`;
 
   const fecha = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid" }).format(ahora);
   const hora = ahora.toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour12: false });
 
-  await sheets.spreadsheets.values.append({
-    spreadsheetId: sheetId,
-    range: "A1:H1",
-    valueInputOption: "USER_ENTERED",
-    requestBody: {
-      values: [[fecha, hora, "", "", "", "", "", resumenTexto]]
+  estadoUsuario[userId] = {
+    tipo: "Resumen",
+    resumenTexto,
+    fecha,
+    hora
+  };
+
+  await bot.sendMessage(msg.chat.id, resumenTexto, {
+    parse_mode: "Markdown",
+    reply_markup: {
+      keyboard: [["✅ Aceptar", "❌ Cancelar"]],
+      resize_keyboard: true,
+      one_time_keyboard: false
     }
   });
-
-  await refrescarTeclado(msg.chat.id);
 }
 
 module.exports = { handleResumen };
