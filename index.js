@@ -10,6 +10,7 @@ const { handleUbicacion } = require("./handlers/ubicacion");
 const { handleResumen } = require("./handlers/resumen");
 const { handleAyuda } = require("./handlers/ayuda");
 const { refrescarTeclado, guardarEnSheet } = require("./utils");
+const { iniciarEntrada } = require("./handlers/entrada");
 const { handleStart } = require("./handlers/start");
 
 const estadoUsuario = {};
@@ -52,7 +53,7 @@ if (msg.reply_to_message?.text.includes("💶 ¿Cuánto dinero necesitas?")) {
 }
 
   if (texto === "🟢 Entrada") {
-  return handleEntrada(msg, ahora);
+  return iniciarEntrada(msg, ahora, estadoUsuario); // ✅ nuevo flujo modular
 }
 
   if (texto === "✅ Aceptar" && estadoUsuario[userId]) {
