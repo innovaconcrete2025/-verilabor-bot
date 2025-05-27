@@ -11,6 +11,9 @@ const { handleResumen } = require("./handlers/resumen");
 const { handleAyuda } = require("./handlers/ayuda");
 const { refrescarTeclado, guardarEnSheet } = require("./utils");
 const { handleStart } = require("./handlers/start");
+
+const estadoUsuario = {};
+
 bot.onText(/\/start/, handleStart);
 bot.on("message", async (msg) => {
   const chatId = msg.chat.id;
@@ -20,6 +23,7 @@ bot.on("message", async (msg) => {
   const nombre = empleado.nombre;
   const canalId = empleado.canal_id;
   const texto = msg.text?.trim();
+  const { handleEntrada, estadoUsuario } = require("./handlers/entrada"); 
   if (texto === "📋 Menú") {
   return bot.sendMessage(chatId, "✅ Menú principal:", {
     reply_markup: {
@@ -50,6 +54,28 @@ if (msg.reply_to_message?.text.includes("💶 ¿Cuánto dinero necesitas?")) {
   if (texto === "🟢 Entrada") {
   return handleEntrada(msg, ahora);
 }
+
+  if (texto === "✅ Aceptar" && estadoUsuario[userId]) {
+  const { tipo, fecha, hora } = estadoUsuario[userId];
+  const nombre = empleado.nombre;
+  const canalId = empleado.canal_id;
+
+  await guardarEnSheet(empleado, fecha, hora, tipo, `🟢 Entrada`);
+
+  const mensaje = `🕓 *🟢 Entrada registrada*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}`;
+  await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
+
+  await bot.sendMessage(chatId, "✅ Entrada registrada correctamente.");
+  delete estadoUsuario[userId];
+  return refrescarTeclado(chatId);
+}
+
+if (texto === "❌ Cancelar") {
+  delete estadoUsuario[userId];
+  await bot.sendMessage(chatId, "❌ Acción cancelada.");
+  return refrescarTeclado(chatId);
+}
+
 if (texto === "🔴 Salida") {
   return handleSalida(msg, ahora);
 }
