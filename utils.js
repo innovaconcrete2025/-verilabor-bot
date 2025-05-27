@@ -2,7 +2,7 @@ const bot = require("./bot");
 const sheets = require("./sheets");
 
 function refrescarTeclado(chatId) {
-  return bot.sendMessage(chatId, "📋 ¿Qué deseas hacer?", {
+  return bot.sendMessage(chatId, "✅ Acción completada.", {
     reply_markup: {
       keyboard: [[{ text: "📋 Menú" }]],
       resize_keyboard: true,
@@ -10,6 +10,7 @@ function refrescarTeclado(chatId) {
     }
   });
 }
+
 
 async function guardarEnSheet(empleado, fecha, hora, tipo, detalle) {
   const nombre = empleado.nombre;
