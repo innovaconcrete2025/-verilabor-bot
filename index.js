@@ -95,24 +95,10 @@ if (texto === "✅ Aceptar" && estadoUsuario[userId]) {
     delete estadoUsuario[userId];
     await refrescarTeclado(chatId);
     return;
-  }
-  if (tipo === "Ausencia") {
-  const nombre = empleado.nombre;
-  const canalId = empleado.canal_id;
-
-  const mensaje = `🚫 *Aviso de ausencia*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n📌 Ha notificado que no trabajará hoy.`;
-
-  await guardarEnSheet(empleado, fecha, hora, "Ausencia", mensaje);
-  await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
-
-  await bot.sendMessage(chatId, "✅ Ausencia registrada correctamente.", {
-    reply_markup: { remove_keyboard: true }
-  });
-
-  delete estadoUsuario[userId];
-  await refrescarTeclado(chatId);
-  return;
+ if (texto === "✅ Aceptar" && estado.tipo === "Ausencia") {
+  return confirmarAusencia(msg, estadoUsuario);
 }
+
 
   if (tipo === "Adelanto") {
     return confirmarAdelanto(msg, estadoUsuario);
