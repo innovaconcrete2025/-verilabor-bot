@@ -93,11 +93,13 @@ if (texto === "✅ Aceptar" && estadoUsuario[userId]) {
     });
 
     delete estadoUsuario[userId];
-    await refrescarTeclado(chatId);
+        await refrescarTeclado(chatId);
     return;
- if (texto === "✅ Aceptar" && estado.tipo === "Ausencia") {
-  return confirmarAusencia(msg, estadoUsuario);
-}
+  }
+
+  if (texto === "✅ Aceptar" && estado.tipo === "Ausencia") {
+    return confirmarAusencia(msg, estadoUsuario);
+  }
 
 
   if (tipo === "Adelanto") {
