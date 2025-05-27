@@ -38,7 +38,7 @@ bot.on("message", async (msg) => {
   const nombre = empleado.nombre;
   const canalId = empleado.canal_id;
   const texto = msg.text?.trim();
-  console.log("🧾 Texto recibido:", JSON.stringify(texto));
+  
 
 
   if (texto === "📋 Menú") {
