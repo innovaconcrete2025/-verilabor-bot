@@ -3,6 +3,7 @@ const bot = require("./bot");
 const sheets = require("./sheets");
 const { EMPLEADOS } = require("./config");
 const { handleEntrada } = require("./handlers/entrada");
+const estadoUsuario = {};
 const { handleSalida } = require("./handlers/salida");
 const { mostrarSolicitudAdelanto, procesarAdelanto } = require("./handlers/adelanto");
 const { handleAusencia } = require("./handlers/ausencia");
@@ -10,8 +11,6 @@ const { handleUbicacion } = require("./handlers/ubicacion");
 const { handleResumen } = require("./handlers/resumen");
 const { handleAyuda } = require("./handlers/ayuda");
 const { refrescarTeclado, guardarEnSheet } = require("./utils");
-const { iniciarEntrada } = require("./handlers/entrada");
-const estadoUsuario = {};
 const { handleStart } = require("./handlers/start");
 
 
