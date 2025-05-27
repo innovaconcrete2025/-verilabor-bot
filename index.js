@@ -60,8 +60,7 @@ if (msg.reply_to_message?.text.includes("💶 ¿Cuánto dinero necesitas?")) {
   await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
   await bot.sendMessage(chatId, "✅ Adelanto registrado correctamente.");
   await refrescarTeclado(chatId); // <-- Esto mostrará el botón azul
-  return;
-}
+
   if (texto === "🟢 Entrada") {
   return handleEntrada(msg, ahora);
 }
