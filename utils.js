@@ -10,7 +10,6 @@ function refrescarTeclado(chatId) {
         [{ text: "💰 Adelanto" }],
         [{ text: "🚫 No trabajo hoy" }],
         [{ text: "📊 Resumen" }],
-        [{ text: "❌ Cancelar" }],
         [{ text: "/ayuda" }]
       ],
       resize_keyboard: true,
