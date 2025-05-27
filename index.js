@@ -5,6 +5,8 @@ const { EMPLEADOS } = require("./config");
 
 const { handleEntrada } = require("./handlers/entrada");
 const { handleSalida } = require("./handlers/salida");
+const { mostrarSolicitudAdelanto, procesarAdelanto } = require("./handlers/adelanto");
+
 
 
 
@@ -52,29 +54,13 @@ bot.on("message", async (msg) => {
   const fecha = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid" }).format(ahora);
   const hora = ahora.toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour12: false });
 
-// Comando Adelanto (parte 1)
 if (texto === "💰 Adelanto") {
-  return bot.sendMessage(chatId, "💶 ¿Cuánto dinero necesitas?", {
-    reply_markup: { force_reply: true }
-  });
+  return mostrarSolicitudAdelanto(chatId);
 }
 
-// Respuesta a solicitud de adelanto (parte 2)
 if (msg.reply_to_message?.text.includes("💶 ¿Cuánto dinero necesitas?")) {
-  const adelantoTexto = texto.trim();
-
-  if (!/^(\d+(?:[.,]\d{1,2})?)$/.test(adelantoTexto)) {
-    await bot.sendMessage(chatId, "⚠️ Solo puedes escribir el importe en números. Ejemplo: `150` o `30,50`", {
-      parse_mode: "Markdown"
-    });
-
-    // Repetimos la pregunta con force_reply si hay error
-    await bot.sendMessage(chatId, "💶 ¿Cuánto dinero necesitas?", {
-      reply_markup: { force_reply: true }
-    });
-
-    return;
-  }
+  return procesarAdelanto(msg, texto, ahora);
+}
 
   const cantidad = parseFloat(adelantoTexto.replace(",", "."));
 
