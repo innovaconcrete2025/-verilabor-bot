@@ -76,3 +76,14 @@ bot.on("location", (msg) => {
   handleUbicacion(msg, ahora);
 });
 bot.onText(/\/ayuda/, handleAyuda);
+
+bot.onText(/\/menu/, (msg) => {
+  const chatId = msg.chat.id;
+  return refrescarTeclado(chatId);
+});
+
+bot.setMyCommands([
+  { command: "start", description: "Iniciar bot y mostrar menú" },
+  { command: "menu", description: "Mostrar el menú principal" },
+  { command: "ayuda", description: "Ver ayuda del bot" }
+]);
