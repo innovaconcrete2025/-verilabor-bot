@@ -13,7 +13,6 @@ const auth = new google.auth.GoogleAuth({
   credentials: GOOGLE_CREDENTIALS,
   scopes: ["https://www.googleapis.com/auth/spreadsheets"]
 });
-const sheets = google.sheets({ version: "v4", auth });
 const { refrescarTeclado, guardarEnSheet } = require("./utils");
 const { handleStart } = require("./handlers/start");
 bot.onText(/\/start/, handleStart);
