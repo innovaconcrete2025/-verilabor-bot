@@ -1,5 +1,6 @@
 const bot = require("../bot");
 const { EMPLEADOS } = require("../config");
+const { guardarEnSheet } = require("../utils");
 
 function handleAusencia(msg, ahora, estadoUsuario) {
   const chatId = msg.chat.id;
@@ -26,4 +27,30 @@ function handleAusencia(msg, ahora, estadoUsuario) {
   });
 }
 
-module.exports = { handleAusencia };
+async function confirmarAusencia(msg, estadoUsuario) {
+  const chatId = msg.chat.id;
+  const userId = msg.from.id;
+  const empleado = EMPLEADOS[userId];
+  if (!empleado || !estadoUsuario[userId]) return;
+
+  const { fecha, hora } = estadoUsuario[userId];
+  const nombre = empleado.nombre;
+  const canalId = empleado.canal_id;
+
+  const mensaje = `🚫 *Aviso de ausencia*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n📌 Ha notificado que no trabajará hoy.`;
+
+  await guardarEnSheet(empleado, fecha, hora, "Ausencia", mensaje);
+  await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
+
+  // 👇 Cierra el teclado
+  await bot.sendMessage(chatId, "✅ Ausencia registrada correctamente.", {
+    reply_markup: { remove_keyboard: true }
+  });
+
+  delete estadoUsuario[userId];
+}
+
+module.exports = {
+  handleAusencia,
+  confirmarAusencia
+};
