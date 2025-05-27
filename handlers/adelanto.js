@@ -8,7 +8,7 @@ function mostrarSolicitudAdelanto(chatId, userId, estadoUsuario) {
     tipo: "Adelanto"
   };
 
-  return bot.sendMessage(chatId, "💶 ¿Cuánto dinero necesitas?", {
+  return bot.sendMessage(chatId, "💶 ¿Qué importe te han entregado?", {
     reply_markup: { force_reply: true }
   });
 }
@@ -25,7 +25,7 @@ async function procesarAdelanto(msg, texto, ahora, estadoUsuario) {
       parse_mode: "Markdown"
     });
 
-    return bot.sendMessage(chatId, "💶 ¿Cuánto dinero necesitas?", {
+    return bot.sendMessage(chatId, "💶 ¿Qué importe te han entregado?", {
       reply_markup: { force_reply: true }
     });
   }
