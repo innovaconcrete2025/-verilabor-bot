@@ -7,7 +7,13 @@ const { handleEntrada } = require("./handlers/entrada");
 const { iniciarEntrada } = require("./handlers/entrada");
 const { handleSalida } = require("./handlers/salida");
 const { iniciarSalida } = require("./handlers/salida");
-const { mostrarSolicitudAdelanto, procesarAdelanto } = require("./handlers/adelanto");
+const {
+  mostrarSolicitudAdelanto,
+  procesarAdelanto,
+  confirmarAdelanto,
+  cancelarAdelanto
+} = require("./handlers/adelanto");
+
 const { handleAusencia } = require("./handlers/ausencia");
 const { handleUbicacion } = require("./handlers/ubicacion");
 const { handleResumen } = require("./handlers/resumen");
@@ -48,10 +54,16 @@ bot.on("message", async (msg) => {
   const fecha = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid" }).format(ahora);
   const hora = ahora.toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour12: false });
 if (texto === "💰 Adelanto") {
-  return mostrarSolicitudAdelanto(chatId);
+  return mostrarSolicitudAdelanto(chatId, userId);
 }
 if (msg.reply_to_message?.text.includes("💶 ¿Cuánto dinero necesitas?")) {
   return procesarAdelanto(msg, texto, ahora);
+}
+if (texto === "✅ Aceptar") {
+  return confirmarAdelanto(msg);
+}
+if (texto === "❌ Cancelar") {
+  return cancelarAdelanto(msg);
 }
 
 if (texto === "🟢 Entrada") {
