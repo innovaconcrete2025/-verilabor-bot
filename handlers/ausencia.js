@@ -49,8 +49,18 @@ async function confirmarAusencia(msg, estadoUsuario) {
 
   delete estadoUsuario[userId];
 }
+async function cancelarAusencia(msg, estadoUsuario) {
+  const chatId = msg.chat.id;
+  const userId = msg.from.id;
+
+  delete estadoUsuario[userId];
+  await bot.sendMessage(chatId, "❌ Ausencia cancelada.");
+}
+
 
 module.exports = {
   handleAusencia,
-  confirmarAusencia
+  confirmarAusencia,
+  cancelarAusencia
 };
+
