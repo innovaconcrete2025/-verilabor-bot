@@ -2,9 +2,8 @@ const bot = require("../bot");
 const { EMPLEADOS } = require("../config");
 const { guardarEnSheet, refrescarTeclado } = require("../utils");
 
-const estadoUsuario = {};
 
-function mostrarSolicitudAdelanto(chatId, userId) {
+function mostrarSolicitudAdelanto(chatId, userId, estadoUsuario) {
   estadoUsuario[userId] = {
     tipo: "Adelanto"
   };
@@ -14,7 +13,7 @@ function mostrarSolicitudAdelanto(chatId, userId) {
   });
 }
 
-async function procesarAdelanto(msg, texto, ahora) {
+async function procesarAdelanto(msg, texto, ahora, estadoUsuario) {
   const chatId = msg.chat.id;
   const userId = msg.from.id;
   const empleado = EMPLEADOS[userId];
@@ -52,7 +51,7 @@ async function procesarAdelanto(msg, texto, ahora) {
   });
 }
 
-async function confirmarAdelanto(msg) {
+async function confirmarAdelanto(msg, estadoUsuario) {
   const userId = msg.from.id;
   const chatId = msg.chat.id;
   const empleado = EMPLEADOS[userId];
@@ -80,7 +79,7 @@ async function confirmarAdelanto(msg) {
   return refrescarTeclado(chatId);
 }
 
-async function cancelarAdelanto(msg) {
+async function cancelarAdelanto(msg, estadoUsuario) {
   const chatId = msg.chat.id;
   const userId = msg.from.id;
   delete estadoUsuario[userId];
