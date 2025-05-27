@@ -152,7 +152,6 @@ if (texto === "🚫 No trabajo hoy") {
   return handleAusencia(msg, ahora, estadoUsuario); 
 }
 
-});
 function esFechaValidaDelMes(fechaTexto, mesActual, añoActual) {
   const partes = fechaTexto.split("/");
   if (partes.length !== 3) return false;
