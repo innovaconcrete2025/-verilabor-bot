@@ -71,30 +71,31 @@ if (texto === "🟢 Entrada") {
 }
 
   if (texto === "✅ Aceptar" && estadoUsuario[userId]) {
-  const { tipo, fecha, hora, ubicacion } = estadoUsuario[userId];
-  const nombre = empleado.nombre;
-  const canalId = empleado.canal_id;
+  const datos = estadoUsuario[userId];
+  const { tipo, fecha, hora, ubicacion } = datos;
 
-  // Generar enlace de ubicación
-  const mapsLink = `https://maps.google.com/?q=${ubicacion.lat},${ubicacion.lon}`;
+  if (tipo === "Entrada" || tipo === "Salida") {
+    const mapsLink = `https://maps.google.com/?q=${ubicacion.lat},${ubicacion.lon}`;
+    const nombre = empleado.nombre;
+    const canalId = empleado.canal_id;
 
-  const detalle = 
-    `🕓 ${tipo === "Entrada" ? "🟢" : "🔴"} ${tipo} registrada\n` +
-    `👷 Empleado: ${nombre}\n` +
-    `📅 Fecha: ${fecha}\n` +
-    `🕒 Hora: ${hora}\n` +
-    `🌍 Ver ubicación: ${mapsLink}`;
+    const detalle =
+      `🕓 ${tipo === "Entrada" ? "🟢" : "🔴"} ${tipo} registrada\n` +
+      `👷 Empleado: ${nombre}\n` +
+      `📅 Fecha: ${fecha}\n` +
+      `🕒 Hora: ${hora}\n` +
+      `🌍 Ver ubicación: ${mapsLink}`;
 
-  const mensaje =
-    `🕓 *${tipo === "Entrada" ? "🟢" : "🔴"} ${tipo} registrada*\n\n` +
-    `👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n🌍 [Ver ubicación](${mapsLink})`;
+    const mensaje =
+      `🕓 *${tipo === "Entrada" ? "🟢" : "🔴"} ${tipo} registrada*\n\n` +
+      `👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n🌍 [Ver ubicación](${mapsLink})`;
 
-  await guardarEnSheet(empleado, fecha, hora, tipo, detalle);
-  await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
-
-  await bot.sendMessage(chatId, `✅ ${tipo} registrada correctamente.`);
-  delete estadoUsuario[userId];
-  return refrescarTeclado(chatId);
+    await guardarEnSheet(empleado, fecha, hora, tipo, detalle);
+    await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
+    await bot.sendMessage(chatId, `✅ ${tipo} registrada correctamente.`);
+    delete estadoUsuario[userId];
+    return refrescarTeclado(chatId);
+  }
 }
 
 if (texto === "❌ Cancelar") {
