@@ -9,10 +9,6 @@ const { handleAusencia } = require("./handlers/ausencia");
 const { handleUbicacion } = require("./handlers/ubicacion");
 const { handleResumen } = require("./handlers/resumen");
 const { handleAyuda } = require("./handlers/ayuda");
-const auth = new google.auth.GoogleAuth({
-  credentials: GOOGLE_CREDENTIALS,
-  scopes: ["https://www.googleapis.com/auth/spreadsheets"]
-});
 const { refrescarTeclado, guardarEnSheet } = require("./utils");
 const { handleStart } = require("./handlers/start");
 bot.onText(/\/start/, handleStart);
