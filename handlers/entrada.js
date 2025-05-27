@@ -1,6 +1,7 @@
 const bot = require("../bot");
 const { EMPLEADOS } = require("../config");
-const { guardarEnSheet, refrescarTeclado } = require("../utils");
+
+const estadoUsuario = {}; // solo visible si usas esto separado (ver abajo)
 
 async function handleEntrada(msg, ahora) {
   const chatId = msg.chat.id;
@@ -8,28 +9,21 @@ async function handleEntrada(msg, ahora) {
   const empleado = EMPLEADOS[userId];
   if (!empleado) return;
 
-  const nombre = empleado.nombre;
-  const canalId = empleado.canal_id;
-
   const fecha = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid" }).format(ahora);
   const hora = ahora.toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour12: false });
 
-  await guardarEnSheet(empleado, fecha, hora, "Entrada", `🟢 Entrada`);
+  // Guardamos temporalmente la intención del usuario
+  estadoUsuario[userId] = { tipo: "Entrada", fecha, hora };
 
-  const mensaje = `🕓 *🟢 Entrada registrada*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}`;
-  await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
-
-  await bot.sendMessage(chatId, "✅ Fichaje registrado correctamente.");
-  await refrescarTeclado(chatId);
-
-  await bot.sendMessage(chatId, `📍 Ahora envía tu ubicación para completar el fichaje de *Entrada*`, {
-    parse_mode: "Markdown",
+  await bot.sendMessage(chatId, "🕓 ¿Confirmas tu entrada?", {
     reply_markup: {
-      keyboard: [[{ text: "📍 Enviar ubicación", request_location: true }]],
+      keyboard: [
+        [{ text: "✅ Aceptar" }, { text: "❌ Cancelar" }]
+      ],
       resize_keyboard: true,
-      one_time_keyboard: true
+      one_time_keyboard: false
     }
   });
 }
 
-module.exports = { handleEntrada };
+module.exports = { handleEntrada, estadoUsuario };
