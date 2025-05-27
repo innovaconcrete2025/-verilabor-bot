@@ -8,7 +8,7 @@ function refrescarTeclado(chatId) {
         [{ text: "🟢 Entrada" }],
         [{ text: "🔴 Salida" }],
         [{ text: "💰 Adelanto" }],
-        [{ text: "🚫 No trabajo hoy" }],
+        [{ text: "🚫 Avisar ausencia" }],
         [{ text: "📊 Resumen" }],
         [{ text: "/ayuda" }]
       ],
