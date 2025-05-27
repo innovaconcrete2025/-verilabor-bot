@@ -1,6 +1,7 @@
 const bot = require("../bot");
 const sheets = require("../sheets");
 const { EMPLEADOS } = require("../config");
+const { refrescarTeclado } = require("../utils");
 
 function esFechaValidaDelMes(fechaTexto, mesActual, añoActual) {
   const partes = fechaTexto.split("/");
@@ -56,37 +57,4 @@ async function handleResumen(msg, estadoUsuario) {
           const cantidad = parseFloat(match[1].replace(",", "."));
           if (!isNaN(cantidad)) {
             adelantos++;
-            totalAdelanto += cantidad;
-            detalleAdelantos.push(`- ${fechaKey} → ${cantidad.toFixed(2)} €`);
-          }
-        }
-      }
-    } catch (e) {
-      continue;
-    }
-  }
-
-  const resumenTexto =
-    `📊 *Resumen actual*\n\n✅ Entradas: ${entradas}\n🔚 Salidas: ${salidas}\n📅 Días trabajados: ${diasTrabajados.size}\n🚫 Ausencias: ${ausencias}\n💰 Adelantos:\n${detalleAdelantos.join("\n") || "-"}\n💶 Total: ${totalAdelanto.toFixed(2)} €`;
-
-  const fecha = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid" }).format(ahora);
-  const hora = ahora.toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour12: false });
-
-  estadoUsuario[userId] = {
-    tipo: "Resumen",
-    resumenTexto,
-    fecha,
-    hora
-  };
-
-  await bot.sendMessage(msg.chat.id, resumenTexto, {
-    parse_mode: "Markdown",
-    reply_markup: {
-      keyboard: [["✅ Aceptar", "❌ Cancelar"]],
-      resize_keyboard: true,
-      one_time_keyboard: false
-    }
-  });
-}
-
-module.exports = { handleResumen };
+            totalAdel
