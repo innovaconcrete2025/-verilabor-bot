@@ -61,7 +61,7 @@ if (msg.reply_to_message?.text.includes("💶 ¿Cuánto dinero necesitas?")) {
 }
 if (texto === "✅ Aceptar" && estadoUsuario[userId]) {
   const datos = estadoUsuario[userId];
-  const { tipo, fecha, hora, ubicacion } = datos;
+  const { tipo, fecha, hora, ubicacion, resumenTexto } = datos;
 
   if (tipo === "Entrada" || tipo === "Salida") {
     if (!ubicacion) {
