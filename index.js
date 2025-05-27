@@ -98,10 +98,7 @@ if (texto === "🟢 Entrada") {
     });
 
     delete estadoUsuario[userId];
-
-    setTimeout(() => {
-      refrescarTeclado(chatId);
-    }, 300);
+    await refrescarTeclado(chatId);
 
     return;
   }
