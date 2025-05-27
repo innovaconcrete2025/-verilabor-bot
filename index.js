@@ -117,6 +117,31 @@ if (texto === "✅ Aceptar" && estadoUsuario[userId]) {
   if (tipo === "Adelanto") {
     return confirmarAdelanto(msg, estadoUsuario);
   }
+  if (tipo === "Resumen") {
+    const { resumenTexto } = datos;
+    const canalId = empleado.canal_id;
+    const sheetId = empleado.sheet_id;
+
+    await bot.sendMessage(canalId, resumenTexto, { parse_mode: "Markdown" });
+
+    await sheets.spreadsheets.values.append({
+      spreadsheetId: sheetId,
+      range: "A1:H1",
+      valueInputOption: "USER_ENTERED",
+      requestBody: {
+        values: [[fecha, hora, "", "", "", "", "", resumenTexto]]
+      }
+    });
+
+    await bot.sendMessage(chatId, "✅ Resumen registrado correctamente.", {
+      reply_markup: { remove_keyboard: true }
+    });
+
+    delete estadoUsuario[userId];
+    await refrescarTeclado(chatId);
+    return;
+  }
+
 }
 
 if (texto === "❌ Cancelar") {
@@ -155,7 +180,11 @@ function esFechaValidaDelMes(fechaTexto, mesActual, añoActual) {
     fecha.getFullYear() === añoActual
   );
 }
-bot.onText(/📊 Resumen/, handleResumen);
+bot.onText(/📊 Resumen/, (msg) => {
+  const ahora = new Date();
+  return handleResumen(msg, estadoUsuario);
+});
+
 bot.on("location", (msg) => {
   const ahora = new Date();
   handleUbicacion(msg, ahora, estadoUsuario); 
