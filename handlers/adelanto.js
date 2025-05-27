@@ -20,25 +20,18 @@ async function procesarAdelanto(msg, texto, ahora) {
   const empleado = EMPLEADOS[userId];
   if (!empleado || !estadoUsuario[userId]) return;
 
+  // Validación estricta del formato numérico
   if (!/^(\d+(?:[.,]\d{1,2})?)$/.test(texto.trim())) {
-  await bot.sendMessage(chatId, "⚠️ Solo puedes escribir el importe en números. Ejemplo: `150` o `30,50`", {
-    parse_mode: "Markdown"
-  });
-
-  return bot.sendMessage(chatId, "💶 ¿Cuánto dinero necesitas?", {
-    reply_markup: { force_reply: true }
-  });
-}
-
-const cantidad = parseFloat(texto.replace(",", "."));
-    await bot.sendMessage(chatId, "⚠️ Importe no válido. Usa solo números, ejemplo: `150` o `30,50`", {
+    await bot.sendMessage(chatId, "⚠️ Solo puedes escribir el importe en números. Ejemplo: `150` o `30,50`", {
       parse_mode: "Markdown"
     });
+
     return bot.sendMessage(chatId, "💶 ¿Cuánto dinero necesitas?", {
       reply_markup: { force_reply: true }
     });
   }
 
+  const cantidad = parseFloat(texto.replace(",", "."));
   const fecha = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid" }).format(ahora);
   const hora = ahora.toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour12: false });
 
