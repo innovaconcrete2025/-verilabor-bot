@@ -1,21 +1,8 @@
 // index.js para Background Worker en Render con long polling (NO Webhook)
-const TelegramBot = require("node-telegram-bot-api");
-const { google } = require("googleapis");
+const bot = require("./bot");
+const sheets = require("./sheets");
+const { EMPLEADOS } = require("./config");
 
-const TELEGRAM_TOKEN = process.env.TELEGRAM_TOKEN;
-const GOOGLE_CREDENTIALS = require(`/etc/secrets/${process.env.GOOGLE_CREDENTIALS_PATH}`);
-
-const EMPLEADOS = {
-  7094234357: {
-    nombre: "Ionut Nicolae",
-    canal_id: "-1002697433981",
-    sheet_id: "1MuXZKkT-kzg9Xd42jw2W-mKo7SSSkcl8nt1CbRbUW_E"
-  }
-};
-
-// Inicializamos el bot y eliminamos cualquier webhook residual
-const bot = new TelegramBot(TELEGRAM_TOKEN, { polling: true });
-bot.setWebHook(''); // Eliminar cualquier Webhook residual
 
 const auth = new google.auth.GoogleAuth({
   credentials: GOOGLE_CREDENTIALS,
