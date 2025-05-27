@@ -3,8 +3,8 @@ const bot = require("./bot");
 const sheets = require("./sheets");
 const { EMPLEADOS } = require("./config");
 const { handleStart } = require("./handlers/start");
-const { handleEntrada, iniciarEntrada } = require("./handlers/entrada");
-const { handleSalida, iniciarSalida } = require("./handlers/salida");
+const { iniciarEntrada, confirmarEntrada } = require("./handlers/entrada");
+const { iniciarSalida, confirmarSalida } = require("./handlers/salida");
 const {
   mostrarSolicitudAdelanto,
   procesarAdelanto,
