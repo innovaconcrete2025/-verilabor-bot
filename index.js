@@ -65,7 +65,7 @@ bot.on("message", async (msg) => {
     return mostrarSolicitudAdelanto(chatId, userId, estadoUsuario);
   }
 
-  if (msg.reply_to_message?.text.includes("💶 ¿Cuánto dinero necesitas?")) {
+  if (msg.reply_to_message?.text.includes("💶 ¿Qué importe te han entregado?")) {
     return procesarAdelanto(msg, texto, ahora, estadoUsuario);
   }
 
