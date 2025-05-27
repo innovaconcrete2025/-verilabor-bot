@@ -101,8 +101,9 @@ function esFechaValidaDelMes(fechaTexto, mesActual, añoActual) {
 bot.onText(/📊 Resumen/, handleResumen);
 bot.on("location", (msg) => {
   const ahora = new Date();
-  handleUbicacion(msg, ahora);
+  handleUbicacion(msg, ahora, estadoUsuario); 
 });
+
 bot.onText(/\/ayuda/, handleAyuda);
 
 bot.onText(/\/menu/, (msg) => {
