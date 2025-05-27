@@ -107,38 +107,6 @@ bot.on("message", async (msg) => {
     delete estadoUsuario[userId];
     await refrescarTeclado(chatId);
     return;
-  }
-}
-    if (tipo === "Ausencia") {
-      return confirmarAusencia(msg, estadoUsuario);
-    }
-
-    if (tipo === "Adelanto") {
-      return confirmarAdelanto(msg, estadoUsuario);
-    }
-
-    if (tipo === "Resumen") {
-      const canalId = empleado.canal_id;
-      const sheetId = empleado.sheet_id;
-
-      await bot.sendMessage(canalId, resumenTexto, { parse_mode: "Markdown" });
-
-      await sheets.spreadsheets.values.append({
-        spreadsheetId: sheetId,
-        range: "A1:H1",
-        valueInputOption: "USER_ENTERED",
-        requestBody: {
-          values: [[fecha, hora, "", "", "", "", "", resumenTexto]]
-        }
-      });
-
-            await bot.sendMessage(chatId, "✅ Resumen registrado correctamente.", {
-        reply_markup: { remove_keyboard: true }
-      });
-
-      delete estadoUsuario[userId];
-      await refrescarTeclado(chatId);
-      return;
     } // ← Cierra if (tipo === "Resumen")
   }   // ← Cierra if (texto === "✅ Aceptar" && estadoUsuario[userId])
 
