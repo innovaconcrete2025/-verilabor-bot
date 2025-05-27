@@ -6,6 +6,7 @@ const { handleStart } = require("./handlers/start");
 const { handleEntrada } = require("./handlers/entrada");
 const { iniciarEntrada } = require("./handlers/entrada");
 const { handleSalida } = require("./handlers/salida");
+const { iniciarSalida } = require("./handlers/salida");
 const { mostrarSolicitudAdelanto, procesarAdelanto } = require("./handlers/adelanto");
 const { handleAusencia } = require("./handlers/ausencia");
 const { handleUbicacion } = require("./handlers/ubicacion");
@@ -79,7 +80,7 @@ if (texto === "❌ Cancelar") {
 }
 
 if (texto === "🔴 Salida") {
-  return handleSalida(msg, ahora);
+  return iniciarSalida(msg, ahora, estadoUsuario);
 }
   if (texto === "🚫 No trabajo hoy") {
   return handleAusencia(msg, ahora);
