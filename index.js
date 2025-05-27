@@ -46,7 +46,7 @@ bot.on("message", async (msg) => {
           [{ text: "🟢 Entrada" }],
           [{ text: "🔴 Salida" }],
           [{ text: "💰 Adelanto" }],
-          [{ text: "🚫 No trabajo hoy" }],
+          [{ text: "🚫 Avisar ausencia" }],
           [{ text: "📊 Resumen" }],
           [{ text: "❌ Cancelar" }],
           [{ text: "/ayuda" }]
@@ -121,7 +121,7 @@ if (tipo === "Resumen") {
     return iniciarSalida(msg, ahora, estadoUsuario);
   }
 
-  if (texto === "🚫 No trabajo hoy") {
+  if (texto === "🚫 Avisar ausencia") {
     return handleAusencia(msg, ahora, estadoUsuario);
   }
 }); // <- Cierre correcto de bot.on("message")
