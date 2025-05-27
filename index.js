@@ -84,6 +84,5 @@ bot.onText(/\/menu/, (msg) => {
 
 bot.setMyCommands([
   { command: "start", description: "Iniciar bot y mostrar menú" },
-  { command: "menu", description: "Mostrar el menú principal" },
   { command: "ayuda", description: "Ver ayuda del bot" }
 ]);
