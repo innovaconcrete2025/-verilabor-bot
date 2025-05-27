@@ -1,6 +1,8 @@
 const bot = require("../bot");
 const { EMPLEADOS } = require("../config");
 const { guardarEnSheet } = require("../utils");
+const { refrescarTeclado } = require("../utils");
+
 
 function handleAusencia(msg, ahora, estadoUsuario) {
   const chatId = msg.chat.id;
@@ -55,9 +57,8 @@ async function cancelarAusencia(msg, estadoUsuario) {
 
   delete estadoUsuario[userId];
   await bot.sendMessage(chatId, "❌ Ausencia cancelada.");
+  return refrescarTeclado(chatId); // 👈 aquí está la clave
 }
-
-
 module.exports = {
   handleAusencia,
   confirmarAusencia,
