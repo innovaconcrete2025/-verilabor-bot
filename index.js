@@ -135,9 +135,10 @@ if (texto === "❌ Cancelar") {
 if (texto === "🔴 Salida") {
   return iniciarSalida(msg, ahora, estadoUsuario);
 }
-  if (texto === "🚫 No trabajo hoy") {
-  return handleAusencia(msg, ahora);
+if (texto === "🚫 No trabajo hoy") {
+  return handleAusencia(msg, ahora, estadoUsuario); 
 }
+
 });
 function esFechaValidaDelMes(fechaTexto, mesActual, añoActual) {
   const partes = fechaTexto.split("/");
