@@ -59,9 +59,6 @@ if (texto === "💰 Adelanto") {
 if (msg.reply_to_message?.text.includes("💶 ¿Cuánto dinero necesitas?")) {
   return procesarAdelanto(msg, texto, ahora);
 }
-if (texto === "✅ Aceptar") {
-  return confirmarAdelanto(msg);
-}
 if (texto === "❌ Cancelar") {
   return cancelarAdelanto(msg);
 }
