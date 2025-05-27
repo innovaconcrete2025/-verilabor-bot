@@ -74,7 +74,10 @@ async function confirmarAdelanto(msg, estadoUsuario) {
 
   await guardarEnSheet(empleado, fecha, hora, "Adelanto", detalle);
   await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
-  await bot.sendMessage(chatId, "✅ Adelanto registrado correctamente.");
+  await bot.sendMessage(chatId, "✅ Adelanto registrado correctamente.", {
+  reply_markup: { remove_keyboard: true }
+});
+  
   delete estadoUsuario[userId];
   return refrescarTeclado(chatId);
 }
