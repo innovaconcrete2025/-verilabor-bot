@@ -3,6 +3,10 @@ const bot = require("./bot");
 const sheets = require("./sheets");
 const { EMPLEADOS } = require("./config");
 
+const { handleEntrada } = require("./handlers/entrada");
+const { handleSalida } = require("./handlers/salida");
+
+
 
 const auth = new google.auth.GoogleAuth({
   credentials: GOOGLE_CREDENTIALS,
@@ -95,28 +99,15 @@ if (msg.reply_to_message?.text.includes("💶 ¿Cuánto dinero necesitas?")) {
 }
 
 
-  // Entrada / Salida
-if (texto === "🟢 Entrada" || texto === "🔴 Salida") {
-  const tipo = texto.includes("Entrada") ? "Entrada" : "Salida";
-  const icono = tipo === "Entrada" ? "🟢" : "🔴";
-
-  await guardarEnSheet(empleado, fecha, hora, tipo, `${icono} ${tipo}`);
-
-  const mensaje = `🕓 *${icono} ${tipo} registrada*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}`;
-  await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
-
-  await bot.sendMessage(chatId, "✅ Fichaje registrado correctamente.");
-  await refrescarTeclado(chatId);
-
-  return bot.sendMessage(chatId, `📍 Ahora envía tu ubicación para completar el fichaje de *${tipo}*`, {
-    parse_mode: "Markdown",
-    reply_markup: {
-      keyboard: [[{ text: "📍 Enviar ubicación", request_location: true }]],
-      resize_keyboard: true,
-      one_time_keyboard: true
-    }
-  });
+  if (texto === "🟢 Entrada") {
+  return handleEntrada(msg, ahora);
 }
+
+if (texto === "🔴 Salida") {
+  return handleSalida(msg, ahora);
+}
+
+
 
   // Ausencia
 if (texto === "🚫 No trabajo hoy") {
