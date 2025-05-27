@@ -1,15 +1,27 @@
 const bot = require("./bot");
 const sheets = require("./sheets");
 
+const bot = require("./bot");
+
 function refrescarTeclado(chatId) {
-  return bot.sendMessage(chatId, "✅ Acción completada.", {
+  return bot.sendMessage(chatId, "✅ Menú actualizado", {
     reply_markup: {
-      keyboard: [[{ text: "📋 Menú" }]],
+      keyboard: [
+        [{ text: "🟢 Entrada" }],
+        [{ text: "🔴 Salida" }],
+        [{ text: "💰 Adelanto" }],
+        [{ text: "🚫 No trabajo hoy" }],
+        [{ text: "📊 Resumen" }],
+        [{ text: "❌ Cancelar" }],
+        [{ text: "/ayuda" }]
+      ],
       resize_keyboard: true,
-      one_time_keyboard: false
+      one_time_keyboard: false // 👈 esto es lo más importante
     }
   });
 }
+module.exports = { refrescarTeclado };
+
 
 
 async function guardarEnSheet(empleado, fecha, hora, tipo, detalle) {
