@@ -1,8 +1,6 @@
 const bot = require("./bot");
 const sheets = require("./sheets");
 
-const bot = require("./bot");
-
 function refrescarTeclado(chatId) {
   return bot.sendMessage(chatId, "✅ Menú actualizado", {
     reply_markup: {
