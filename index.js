@@ -69,12 +69,9 @@ bot.on("message", async (msg) => {
     const datos = estadoUsuario[userId];
     const { tipo, fecha, hora, ubicacion, resumenTexto } = datos;
 
-    if (tipo === "Entrada" || tipo === "Salida") {
-      if (!ubicacion) {
-        await bot.sendMessage(chatId, "⚠️ No se detectó ubicación. Intenta de nuevo.");
-        delete estadoUsuario[userId];
-        return refrescarTeclado(chatId);
-      }
+    if (tipo === "Entrada") {
+  return confirmarEntrada(msg, estadoUsuario);
+}
 
       const mapsLink = `https://maps.google.com/?q=${ubicacion.lat},${ubicacion.lon}`;
       const detalle =
