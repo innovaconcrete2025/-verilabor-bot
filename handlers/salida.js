@@ -1,28 +1,21 @@
 const bot = require("../bot");
 const { EMPLEADOS } = require("../config");
-const { guardarEnSheet, refrescarTeclado } = require("../utils");
 
-async function handleSalida(msg, ahora) {
+function iniciarSalida(msg, ahora, estadoUsuario) {
   const chatId = msg.chat.id;
   const userId = msg.from.id;
-  const empleado = EMPLEADOS[userId];
-  if (!empleado) return;
-
-  const nombre = empleado.nombre;
-  const canalId = empleado.canal_id;
 
   const fecha = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid" }).format(ahora);
   const hora = ahora.toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour12: false });
 
-  await guardarEnSheet(empleado, fecha, hora, "Salida", `🔴 Salida`);
+  estadoUsuario[userId] = {
+    tipo: "Salida",
+    fecha,
+    hora,
+    esperandoUbicacion: true
+  };
 
-  const mensaje = `🕓 *🔴 Salida registrada*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}`;
-  await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
-
-  await bot.sendMessage(chatId, "✅ Fichaje registrado correctamente.");
-  await refrescarTeclado(chatId);
-
-  await bot.sendMessage(chatId, `📍 Ahora envía tu ubicación para completar el fichaje de *Salida*`, {
+  return bot.sendMessage(chatId, `📍 Por favor, envía tu ubicación para continuar con el fichaje de *Salida*`, {
     parse_mode: "Markdown",
     reply_markup: {
       keyboard: [[{ text: "📍 Enviar ubicación", request_location: true }]],
@@ -32,4 +25,4 @@ async function handleSalida(msg, ahora) {
   });
 }
 
-module.exports = { handleSalida };
+module.exports = { iniciarSalida };
