@@ -7,6 +7,8 @@ const { handleEntrada } = require("./handlers/entrada");
 const { handleSalida } = require("./handlers/salida");
 const { mostrarSolicitudAdelanto, procesarAdelanto } = require("./handlers/adelanto");
 const { handleAusencia } = require("./handlers/ausencia");
+const { handleUbicacion } = require("./handlers/ubicacion");
+
 
 
 
@@ -190,40 +192,11 @@ bot.onText(/📊 Resumen/, async (msg) => {
   await refrescarTeclado(msg.chat.id);
 });
 
-bot.on("location", async (msg) => {
-  const chatId = msg.chat.id;
-  const userId = msg.from.id;
-  const empleado = EMPLEADOS[userId];
-  if (!empleado) return;
-
-  const lat = msg.location.latitude;
-  const lon = msg.location.longitude;
-  const mapsLink = `https://maps.google.com/?q=${lat},${lon}`;  // <--- solo aquí
-
+bot.on("location", (msg) => {
   const ahora = new Date();
-  const fecha = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid" }).format(ahora);
-  const hora = ahora.toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour12: false });
+  handleUbicacion(msg, ahora);
+});
 
-  const nombre = empleado.nombre;
-  const canalId = empleado.canal_id;
-
-  const detalleUbicacion =
-  `📍 Ubicación registrada\n` +
-  `👷 Empleado: ${nombre}\n` +
-  `📅 Fecha: ${fecha}\n` +
-  `🕒 Hora: ${hora}\n` +
-  `🌍 Ver ubicación: https://maps.google.com/?q=${lat},${lon}`;
-
-
-  await guardarEnSheet(empleado, fecha, hora, "Ubicación", detalleUbicacion);
-
-  const mensaje = `📍 *Ubicación registrada*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n🌍 [Ver ubicación](${mapsLink})`;
-  await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
-
-  await bot.sendMessage(msg.chat.id, "✅ Resumen enviado.");
-  await refrescarTeclado(msg.chat.id);
-
-}); // <-- CIERRE CORRECTO del bot.on("location", ...)
 
 
 bot.onText(/\/ayuda/, async (msg) => {
