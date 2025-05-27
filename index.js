@@ -2,6 +2,7 @@
 const bot = require("./bot");
 const sheets = require("./sheets");
 const { EMPLEADOS } = require("./config");
+const { handleStart } = require("./handlers/start");
 const { handleEntrada } = require("./handlers/entrada");
 const { handleSalida } = require("./handlers/salida");
 const { mostrarSolicitudAdelanto, procesarAdelanto } = require("./handlers/adelanto");
