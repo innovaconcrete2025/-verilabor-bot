@@ -120,20 +120,21 @@ bot.on("message", async (msg) => {
         }
       });
 
-      await bot.sendMessage(chatId, "✅ Resumen registrado correctamente.", {
+            await bot.sendMessage(chatId, "✅ Resumen registrado correctamente.", {
         reply_markup: { remove_keyboard: true }
       });
 
       delete estadoUsuario[userId];
       await refrescarTeclado(chatId);
       return;
-    }
-  }
+    } // ← Cierra if (tipo === "Resumen")
+  }   // ← Cierra if (texto === "✅ Aceptar" && estadoUsuario[userId])
 
   if (texto === "❌ Cancelar") {
     if (estadoUsuario[userId]?.tipo === "Adelanto") {
       return cancelarAdelanto(msg, estadoUsuario);
     }
+
     if (estadoUsuario[userId]?.tipo === "Ausencia") {
       return cancelarAusencia(msg, estadoUsuario);
     }
