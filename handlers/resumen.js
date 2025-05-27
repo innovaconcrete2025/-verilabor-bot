@@ -116,7 +116,6 @@ async function confirmarResumen(msg, estadoUsuario) {
   });
 
   delete estadoUsuario[userId];
-  await refrescarTeclado(chatId);
 }
 
 async function cancelarResumen(msg, estadoUsuario) {
