@@ -107,8 +107,8 @@ bot.on("message", async (msg) => {
     delete estadoUsuario[userId];
     await refrescarTeclado(chatId);
     return;
-    } // ← Cierra if (tipo === "Resumen")
-  }   // ← Cierra if (texto === "✅ Aceptar" && estadoUsuario[userId])
+  }
+}
 
   if (texto === "❌ Cancelar") {
     if (estadoUsuario[userId]?.tipo === "Adelanto") {
