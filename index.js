@@ -24,7 +24,6 @@ bot.on("message", async (msg) => {
   const nombre = empleado.nombre;
   const canalId = empleado.canal_id;
   const texto = msg.text?.trim();
-  const { handleEntrada, estadoUsuario } = require("./handlers/entrada"); 
   if (texto === "📋 Menú") {
   return bot.sendMessage(chatId, "✅ Menú principal:", {
     reply_markup: {
