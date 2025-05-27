@@ -59,17 +59,15 @@ if (texto === "💰 Adelanto") {
 if (msg.reply_to_message?.text.includes("💶 ¿Cuánto dinero necesitas?")) {
   return procesarAdelanto(msg, texto, ahora);
 }
-if (texto === "❌ Cancelar") {
-  return cancelarAdelanto(msg);
-}
-
-if (texto === "🟢 Entrada") {
-  return iniciarEntrada(msg, ahora, estadoUsuario);
-}
-
-  if (texto === "✅ Aceptar" && estadoUsuario[userId]) {
+if (texto === "✅ Aceptar" && estadoUsuario[userId]) {
   const datos = estadoUsuario[userId];
   const { tipo, fecha, hora, ubicacion } = datos;
+
+  if (!ubicacion) {
+    await bot.sendMessage(chatId, "⚠️ No se detectó ubicación. Intenta de nuevo.");
+    delete estadoUsuario[userId];
+    return refrescarTeclado(chatId);
+  }
 
   if (tipo === "Entrada" || tipo === "Salida") {
     const mapsLink = `https://maps.google.com/?q=${ubicacion.lat},${ubicacion.lon}`;
@@ -91,16 +89,21 @@ if (texto === "🟢 Entrada") {
     await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
 
     await bot.sendMessage(chatId, `✅ ${tipo} registrada correctamente.`, {
-  reply_markup: { remove_keyboard: true }
-});
+      reply_markup: { remove_keyboard: true }
+    });
 
-delete estadoUsuario[userId];
-
-await refrescarTeclado(chatId); // ✅ MOSTRAR MENÚ correctamente
-
-return;
-
+    delete estadoUsuario[userId];
+    await refrescarTeclado(chatId);
+    return;
   }
+}
+
+if (texto === "❌ Cancelar") {
+  return cancelarAdelanto(msg);
+}
+
+if (texto === "🟢 Entrada") {
+  return iniciarEntrada(msg, ahora, estadoUsuario);
 }
 
 
