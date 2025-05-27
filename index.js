@@ -6,6 +6,8 @@ const { EMPLEADOS } = require("./config");
 const { handleEntrada } = require("./handlers/entrada");
 const { handleSalida } = require("./handlers/salida");
 const { mostrarSolicitudAdelanto, procesarAdelanto } = require("./handlers/adelanto");
+const { handleAusencia } = require("./handlers/ausencia");
+
 
 
 
@@ -95,18 +97,10 @@ if (texto === "🔴 Salida") {
 
 
 
-  // Ausencia
-if (texto === "🚫 No trabajo hoy") {
-  const mensaje = `🚫 *Aviso de ausencia*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n📌 Ha notificado que no trabajará hoy.`;
-
-  await guardarEnSheet(empleado, fecha, hora, "Ausencia", mensaje);
-  await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
-
-  await bot.sendMessage(chatId, "✅ Ausencia registrada correctamente.");
-  await refrescarTeclado(chatId);
-
-  return;
+  if (texto === "🚫 No trabajo hoy") {
+  return handleAusencia(msg, ahora);
 }
+
 
 });
 
