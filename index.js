@@ -18,7 +18,11 @@ const {
   cancelarAusencia
 } = require("./handlers/ausencia");
 const { handleUbicacion } = require("./handlers/ubicacion");
-const { handleResumen } = require("./handlers/resumen");
+const {
+  handleResumen,
+  confirmarResumen,
+  cancelarResumen
+} = require("./handlers/resumen");
 const { handleAyuda } = require("./handlers/ayuda");
 const { refrescarTeclado, guardarEnSheet } = require("./utils");
 
@@ -85,29 +89,10 @@ bot.on("message", async (msg) => {
     return confirmarAdelanto(msg, estadoUsuario);
   }
 
-  if (tipo === "Resumen") {
-    const canalId = empleado.canal_id;
-    const sheetId = empleado.sheet_id;
+if (tipo === "Resumen") {
+  return confirmarResumen(msg, estadoUsuario);
+}
 
-    await bot.sendMessage(canalId, resumenTexto, { parse_mode: "Markdown" });
-
-    await sheets.spreadsheets.values.append({
-      spreadsheetId: sheetId,
-      range: "A1:H1",
-      valueInputOption: "USER_ENTERED",
-      requestBody: {
-        values: [[fecha, hora, "", "", "", "", "", resumenTexto]]
-      }
-    });
-
-    await bot.sendMessage(chatId, "✅ Resumen registrado correctamente.", {
-      reply_markup: { remove_keyboard: true }
-    });
-
-    delete estadoUsuario[userId];
-    await refrescarTeclado(chatId);
-    return;
-  }
 }
 
   if (texto === "❌ Cancelar") {
@@ -124,6 +109,10 @@ bot.on("message", async (msg) => {
     return refrescarTeclado(chatId);
   }
 
+  if (estadoUsuario[userId]?.tipo === "Resumen") {
+    return cancelarResumen(msg, estadoUsuario);
+  }
+  
   if (texto === "🟢 Entrada") {
     return iniciarEntrada(msg, ahora, estadoUsuario);
   }
