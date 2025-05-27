@@ -54,10 +54,10 @@ bot.on("message", async (msg) => {
   const fecha = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid" }).format(ahora);
   const hora = ahora.toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour12: false });
 if (texto === "💰 Adelanto") {
-  return mostrarSolicitudAdelanto(chatId, userId);
+  return mostrarSolicitudAdelanto(chatId, userId, estadoUsuario);
 }
 if (msg.reply_to_message?.text.includes("💶 ¿Cuánto dinero necesitas?")) {
-  return procesarAdelanto(msg, texto, ahora);
+  return procesarAdelanto(msg, texto, ahora, estadoUsuario);
 }
 if (texto === "✅ Aceptar" && estadoUsuario[userId]) {
   const datos = estadoUsuario[userId];
@@ -96,6 +96,10 @@ if (texto === "✅ Aceptar" && estadoUsuario[userId]) {
     await refrescarTeclado(chatId);
     return;
   }
+  if (tipo === "Adelanto") {
+    return confirmarAdelanto(msg, estadoUsuario);
+  }
+}
 
   if (tipo === "Ausencia") {
     const nombre = empleado.nombre;
@@ -117,7 +121,7 @@ if (texto === "✅ Aceptar" && estadoUsuario[userId]) {
 }
 
 if (texto === "❌ Cancelar") {
-  return cancelarAdelanto(msg);
+  return cancelarAdelanto(msg, estadoUsuario);
 }
 
 if (texto === "🟢 Entrada") {
