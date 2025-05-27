@@ -21,7 +21,7 @@ bot.on("message", async (msg) => {
   const canalId = empleado.canal_id;
   const texto = msg.text?.trim();
   if (texto === "📋 Menú") {
-  return bot.sendMessage(chatId, "Acciones disponibles 👇", {
+  return bot.sendMessage(chatId, "✅ Menú principal:", {
     reply_markup: {
       keyboard: [
         [{ text: "🟢 Entrada" }],
