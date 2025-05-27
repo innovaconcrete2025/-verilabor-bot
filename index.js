@@ -46,20 +46,6 @@ if (texto === "💰 Adelanto") {
 if (msg.reply_to_message?.text.includes("💶 ¿Cuánto dinero necesitas?")) {
   return procesarAdelanto(msg, texto, ahora);
 }
-  const cantidad = parseFloat(adelantoTexto.replace(",", "."));
-  const detalleAdelanto =
-    `💸 Adelanto solicitado\n` +
-    `👷 Empleado: ${nombre}\n` +
-    `📅 Fecha: ${fecha}\n` +
-    `🕒 Hora: ${hora}\n` +
-    `💰 Importe: ${cantidad.toFixed(2)} €`;
-  const mensaje =
-    `💸 *He recibido un adelanto*\n\n` +
-    `👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n💰 *Importe:* ${cantidad.toFixed(2)} €`;
-  await guardarEnSheet(empleado, fecha, hora, "Adelanto", detalleAdelanto);
-  await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
-  await bot.sendMessage(chatId, "✅ Adelanto registrado correctamente.");
-  await refrescarTeclado(chatId); // <-- Esto mostrará el botón azul
 
   if (texto === "🟢 Entrada") {
   return handleEntrada(msg, ahora);
