@@ -79,7 +79,6 @@ async function confirmarAdelanto(msg, estadoUsuario) {
 });
   
   delete estadoUsuario[userId];
-  return refrescarTeclado(chatId);
 }
 
 async function cancelarAdelanto(msg, estadoUsuario) {
