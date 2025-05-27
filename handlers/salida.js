@@ -1,5 +1,6 @@
 const bot = require("../bot");
 const { EMPLEADOS } = require("../config");
+const { guardarEnSheet } = require("../utils");
 
 function iniciarSalida(msg, ahora, estadoUsuario) {
   const chatId = msg.chat.id;
@@ -25,4 +26,45 @@ function iniciarSalida(msg, ahora, estadoUsuario) {
   });
 }
 
-module.exports = { iniciarSalida };
+async function confirmarSalida(msg, estadoUsuario) {
+  const chatId = msg.chat.id;
+  const userId = msg.from.id;
+  const empleado = EMPLEADOS[userId];
+  if (!empleado || !estadoUsuario[userId]) return;
+
+  const { fecha, hora, ubicacion } = estadoUsuario[userId];
+  if (!ubicacion) {
+    await bot.sendMessage(chatId, "⚠️ No se detectó ubicación. Intenta de nuevo.");
+    delete estadoUsuario[userId];
+    return;
+  }
+
+  const mapsLink = `https://maps.google.com/?q=${ubicacion.lat},${ubicacion.lon}`;
+  const nombre = empleado.nombre;
+  const canalId = empleado.canal_id;
+
+  const detalle =
+    `🕓 🔴 Salida registrada\n` +
+    `👷 Empleado: ${nombre}\n` +
+    `📅 Fecha: ${fecha}\n` +
+    `🕒 Hora: ${hora}\n` +
+    `🌍 Ver ubicación: ${mapsLink}`;
+
+  const mensaje =
+    `🕓 *🔴 Salida registrada*\n\n` +
+    `👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n🌍 [Ver ubicación](${mapsLink})`;
+
+  await guardarEnSheet(empleado, fecha, hora, "Salida", detalle);
+  await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
+
+  await bot.sendMessage(chatId, "✅ Salida registrada correctamente.", {
+    reply_markup: { remove_keyboard: true }
+  });
+
+  delete estadoUsuario[userId];
+}
+
+module.exports = {
+  iniciarSalida,
+  confirmarSalida
+};
