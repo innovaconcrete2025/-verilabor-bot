@@ -1,48 +1,120 @@
-// handlers/definir_horario.js
-const horariosDelDia = {}; // Memoria temporal por userId
+const bot = require("../bot");
+const sheets = require("../sheets");
+const { EMPLEADOS } = require("../config");
+const { refrescarTeclado } = require("../utils");
 
 function iniciarDefinicionHorario(bot) {
   bot.onText(/🗓️ Definir horario de hoy/, (msg) => {
-    const chatId = msg.chat.id;
     const userId = msg.from.id;
+    const chatId = msg.chat.id;
 
-    horariosDelDia[userId] = { paso: 1, datos: {} };
-    bot.sendMessage(chatId, "🕘 ¿Cuál será tu hora de entrada hoy? (Ej: 09:00)");
+    bot.sendMessage(chatId, "🕒 ¿Cuál será tu hora de entrada? (Formato 08:30)", {
+      reply_markup: { force_reply: true }
+    }).then((sentMsg) => {
+      bot.onReplyToMessage(sentMsg.chat.id, sentMsg.message_id, (respuesta) => {
+        const horaEntrada = respuesta.text.trim();
+        bot.sendMessage(chatId, `Hora de entrada: ${horaEntrada}\n¿Confirmas?`, {
+          reply_markup: {
+            keyboard: [
+              [{ text: "✅ Aceptar hora entrada" }],
+              [{ text: "❌ Cancelar horario" }]
+            ],
+            resize_keyboard: true,
+            one_time_keyboard: true
+          }
+        });
+
+        // Guardamos horaEntrada en estado temporal
+        estadoHorario[userId] = { paso: "confirmarEntrada", entrada: horaEntrada };
+      });
+    });
   });
 
-  bot.on("message", (msg) => {
+  bot.on("message", async (msg) => {
     const userId = msg.from.id;
     const chatId = msg.chat.id;
     const texto = msg.text?.trim();
+    const empleado = EMPLEADOS[userId];
+    if (!empleado || msg.from.is_bot || !estadoHorario[userId]) return;
 
-    if (!horariosDelDia[userId]) return;
-    const estado = horariosDelDia[userId];
+    const estado = estadoHorario[userId];
 
-    if (estado.paso === 1) {
-      estado.datos.entradaPrevista = texto;
-      estado.paso = 2;
-      return bot.sendMessage(chatId, "🕕 ¿Cuál será tu hora de salida hoy? (Ej: 18:00)");
+    if (texto === "✅ Aceptar hora entrada" && estado.paso === "confirmarEntrada") {
+      bot.sendMessage(chatId, "🕔 ¿Cuál será tu hora de salida? (Formato 17:00)", {
+        reply_markup: { force_reply: true }
+      }).then((sentMsg) => {
+        bot.onReplyToMessage(sentMsg.chat.id, sentMsg.message_id, (respuesta) => {
+          const horaSalida = respuesta.text.trim();
+          bot.sendMessage(chatId, `Hora de salida: ${horaSalida}\n¿Confirmas?`, {
+            reply_markup: {
+              keyboard: [
+                [{ text: "✅ Aceptar hora salida" }],
+                [{ text: "❌ Cancelar horario" }]
+              ],
+              resize_keyboard: true,
+              one_time_keyboard: true
+            }
+          });
+
+          estadoHorario[userId].salida = horaSalida;
+          estadoHorario[userId].paso = "confirmarSalida";
+        });
+      });
     }
 
-    if (estado.paso === 2) {
-      estado.datos.salidaPrevista = texto;
-      estado.paso = 3;
-      return bot.sendMessage(chatId, "⏱ ¿Cuánto tiempo de descanso tendrás hoy? (Ej: 1h, 30min)");
+    if (texto === "✅ Aceptar hora salida" && estado.paso === "confirmarSalida") {
+      bot.sendMessage(chatId, "⏳ ¿Cuánto tiempo de descanso tendrás? (minutos)", {
+        reply_markup: { force_reply: true }
+      }).then((sentMsg) => {
+        bot.onReplyToMessage(sentMsg.chat.id, sentMsg.message_id, (respuesta) => {
+          const descanso = respuesta.text.trim();
+          bot.sendMessage(chatId, `Descanso: ${descanso} minutos\n¿Confirmas?`, {
+            reply_markup: {
+              keyboard: [
+                [{ text: "✅ Guardar horario completo" }],
+                [{ text: "❌ Cancelar horario" }]
+              ],
+              resize_keyboard: true,
+              one_time_keyboard: true
+            }
+          });
+
+          estadoHorario[userId].descanso = descanso;
+          estadoHorario[userId].paso = "confirmarTodo";
+        });
+      });
     }
 
-    if (estado.paso === 3) {
-      estado.datos.descanso = texto;
+    if (texto === "✅ Guardar horario completo" && estado.paso === "confirmarTodo") {
+      const { entrada, salida, descanso } = estadoHorario[userId];
+      const ahora = new Date();
+      const fecha = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid" }).format(ahora);
 
-      const { entradaPrevista, salidaPrevista, descanso } = estado.datos;
-      bot.sendMessage(chatId, `✅ Horario definido:\n🕘 Entrada: ${entradaPrevista}\n🕕 Salida: ${salidaPrevista}\n⏱ Descanso: ${descanso}`);
+      await sheets.spreadsheets.values.append({
+        spreadsheetId: empleado.sheet_id,
+        range: "HorarioDiario!A1:D1",
+        valueInputOption: "USER_ENTERED",
+        requestBody: {
+          values: [[fecha, entrada, salida, descanso]]
+        }
+      });
 
-      delete estado.paso;
-      estado.completado = true;
+      await bot.sendMessage(chatId, "✅ Horario guardado correctamente.", {
+        reply_markup: { remove_keyboard: true }
+      });
+      delete estadoHorario[userId];
+    }
+
+    if (texto === "❌ Cancelar horario") {
+      delete estadoHorario[userId];
+      await bot.sendMessage(chatId, "❌ Configuración de horario cancelada.");
+      return refrescarTeclado(chatId);
     }
   });
 }
 
+const estadoHorario = {}; // 🔐 Estado temporal por usuario
+
 module.exports = {
-  iniciarDefinicionHorario,
-  horariosDelDia // exportamos para usarlo desde entrada.js
+  iniciarDefinicionHorario
 };
