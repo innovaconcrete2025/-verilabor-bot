@@ -25,10 +25,14 @@ const {
 } = require("./handlers/resumen");
 const { handleAyuda } = require("./handlers/ayuda");
 const { refrescarTeclado, guardarEnSheet } = require("./utils");
+const { iniciarConfiguracionHorario } = require("./handlers/configurar_horario");
+
 
 const estadoUsuario = {};
 
 bot.onText(/\/start/, handleStart);
+
+iniciarConfiguracionHorario(bot);
 
 bot.on("message", async (msg) => {
   const chatId = msg.chat.id;
