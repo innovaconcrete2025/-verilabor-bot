@@ -43,25 +43,25 @@ bot.on("message", async (msg) => {
   const texto = msg.text?.trim();
   
 
+if (texto === "📋 Menú") {
+  return bot.sendMessage(chatId, "✅ Menú principal:", {
+    reply_markup: {
+      keyboard: [
+        [{ text: "🗓️ Definir horario de hoy" }],
+        [{ text: "🟢 Entrada" }],
+        [{ text: "🔴 Salida" }],
+        [{ text: "💰 Adelanto" }],
+        [{ text: "🚫 Avisar ausencia" }],
+        [{ text: "📊 Resumen" }],
+        [{ text: "❌ Cancelar" }],
+        [{ text: "/ayuda" }]
+      ],
+      resize_keyboard: true,
+      one_time_keyboard: false
+    }
+  });
+}
 
-  if (texto === "📋 Menú") {
-    return bot.sendMessage(chatId, "✅ Menú principal:", {
-      reply_markup: {
-        keyboard: [
-          [{ text: "🗓️ Definir horario de hoy" }],
-          [{ text: "🟢 Entrada" }],
-          [{ text: "🔴 Salida" }],
-          [{ text: "💰 Adelanto" }],
-          [{ text: "🚫 Avisar ausencia" }],
-          [{ text: "📊 Resumen" }],
-          [{ text: "❌ Cancelar" }],
-          [{ text: "/ayuda" }]
-        ],
-        resize_keyboard: true,
-        one_time_keyboard: false
-      }
-    });
-  }
 
   const ahora = new Date();
   const fecha = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid" }).format(ahora);
