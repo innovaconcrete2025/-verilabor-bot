@@ -72,7 +72,24 @@ if (!horarioDelDia || !horarioDelDia.datos) {
     await bot.sendMessage(chatId, `🕐 Has trabajado ${extraHoras}h ${extraMin}min extra hoy.`);
   } else {
     await bot.sendMessage(chatId, `✅ Jornada completada dentro del horario previsto.`);
+    await sheets.spreadsheets.values.append({
+  spreadsheetId: empleado.sheet_id,
+  range: "HorasExtra!A:H",
+  valueInputOption: "USER_ENTERED",
+  requestBody: {
+    values: [[
+      fecha,
+      empleado.nombre,
+      entradaInfo.hora,
+      hora,
+      descansoTexto,
+      `${horarioDelDia.datos.entradaPrevista}–${horarioDelDia.datos.salidaPrevista}`,
+      `${Math.floor(minutosNetos / 60)}h ${minutosNetos % 60}min`,
+      `${extraHoras}h ${extraMin}min`
+    ]]
   }
+});
+ }
 }
 
   const mapsLink = `https://maps.google.com/?q=${ubicacion.lat},${ubicacion.lon}`;
