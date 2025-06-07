@@ -5,10 +5,6 @@ const { refrescarTeclado } = require("../utils");
 
 const estadoHorario = {};
 
-function esHoraValida(hora) {
-  return /^([01]\d|2[0-3]):[0-5]\d$/.test(hora);
-}
-
 function iniciarDefinicionHorario(bot) {
   bot.onText(/🗓️ Definir horario de hoy/, async (msg) => {
     const chatId = msg.chat.id;
@@ -18,7 +14,7 @@ function iniciarDefinicionHorario(bot) {
 
     estadoHorario[userId] = { paso: "entrada" };
 
-    await bot.sendMessage(chatId, "🕒 ¿Cuál será tu hora de entrada?\nEjemplo: 08:30", {
+    await bot.sendMessage(chatId, "🕒 ¿Cuál será tu hora de entrada?\nEjemplo: 08:30 (HH:mm)", {
       reply_markup: { force_reply: true }
     });
   });
@@ -33,9 +29,6 @@ function iniciarDefinicionHorario(bot) {
     const estado = estadoHorario[userId];
 
     if (estado.paso === "entrada" && !texto.startsWith("✅") && !texto.startsWith("❌")) {
-      if (!esHoraValida(texto)) {
-        return bot.sendMessage(chatId, "❗Formato inválido. Usa el formato HH:mm.\nEjemplo: 08:30");
-      }
       estado.entrada = texto;
       estado.paso = "confirmarEntrada";
       return bot.sendMessage(chatId, `Hora de entrada: *${texto}*\n¿Confirmas?`, {
@@ -53,15 +46,12 @@ function iniciarDefinicionHorario(bot) {
 
     if (texto === "✅ Aceptar hora entrada" && estado.paso === "confirmarEntrada") {
       estado.paso = "salida";
-      return bot.sendMessage(chatId, "🕔 ¿Cuál será tu hora de salida?\nEjemplo: 17:00", {
+      return bot.sendMessage(chatId, "🕔 ¿Cuál será tu hora de salida?\nEjemplo: 17:00 (HH:mm)", {
         reply_markup: { force_reply: true }
       });
     }
 
     if (estado.paso === "salida" && !texto.startsWith("✅") && !texto.startsWith("❌")) {
-      if (!esHoraValida(texto)) {
-        return bot.sendMessage(chatId, "❗Formato inválido. Usa el formato HH:mm.\nEjemplo: 17:00");
-      }
       estado.salida = texto;
       estado.paso = "confirmarSalida";
       return bot.sendMessage(chatId, `Hora de salida: *${texto}*\n¿Confirmas?`, {
@@ -79,25 +69,33 @@ function iniciarDefinicionHorario(bot) {
 
     if (texto === "✅ Aceptar hora salida" && estado.paso === "confirmarSalida") {
       estado.paso = "descanso";
-      return bot.sendMessage(chatId, "⏳ ¿Cuánto tiempo de descanso tendrás?\nEjemplo: 30", {
+      return bot.sendMessage(chatId, "⏳ ¿Cuánto tiempo de descanso tendrás?\nEjemplo: 30 (minutos)", {
         reply_markup: { force_reply: true }
       });
     }
 
     if (estado.paso === "descanso" && !texto.startsWith("✅") && !texto.startsWith("❌")) {
-      const descansoMin = parseInt(texto);
-      if (isNaN(descansoMin) || descansoMin < 0 || descansoMin > 300) {
-        return bot.sendMessage(chatId, "❗Ingresa un número válido de minutos (ejemplo: 30)");
-      }
-      estado.descanso = descansoMin;
+      estado.descanso = texto;
       estado.paso = "confirmarTodo";
+
+      // Calcular horas trabajadas
+      const [hEntrada, mEntrada] = estado.entrada.split(":".trim()).map(Number);
+      const [hSalida, mSalida] = estado.salida.split(":".trim()).map(Number);
+      let totalMin = (hSalida * 60 + mSalida) - (hEntrada * 60 + mEntrada) - Number(estado.descanso);
+      if (totalMin < 0) totalMin = 0;
+      const horas = Math.floor(totalMin / 60);
+      const minutos = totalMin % 60;
+      const totalHoras = `${horas}h ${minutos}min`;
 
       const resumen =
         `🗓️ *Resumen del horario de hoy:*\n` +
         `📅 Fecha: ${new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid" }).format(new Date())}\n` +
         `🕒 Entrada: ${estado.entrada}\n` +
         `🕔 Salida: ${estado.salida}\n` +
-        `⏳ Descanso: ${estado.descanso} minutos`;
+        `⏳ Descanso: ${estado.descanso} minutos\n` +
+        `🧮 Total horas trabajadas: ${totalHoras}`;
+
+      estado.totalHoras = totalHoras;
 
       return bot.sendMessage(chatId, resumen + "\n¿Deseas guardarlo?", {
         parse_mode: "Markdown",
@@ -118,10 +116,10 @@ function iniciarDefinicionHorario(bot) {
 
       await sheets.spreadsheets.values.append({
         spreadsheetId: empleado.sheet_id,
-        range: "HorarioDiario!A1:D1",
+        range: "HorarioDiario!A1:E1",
         valueInputOption: "USER_ENTERED",
         requestBody: {
-          values: [[fecha, estado.entrada, estado.salida, estado.descanso]]
+          values: [[fecha, estado.entrada, estado.salida, estado.descanso, estado.totalHoras]]
         }
       });
 
