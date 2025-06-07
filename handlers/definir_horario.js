@@ -75,6 +75,9 @@ function iniciarDefinicionHorario(bot) {
     }
 
     if (estado.paso === "descanso" && !texto.startsWith("✅") && !texto.startsWith("❌")) {
+      if (!/^\d+$/.test(texto)) {
+        return bot.sendMessage(chatId, "❌ El descanso debe ser un número entero en minutos.\nEjemplo: 30");
+      }
       estado.descanso = texto;
       estado.paso = "confirmarTodo";
 
