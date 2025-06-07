@@ -1,6 +1,8 @@
 const bot = require("../bot");
 const { EMPLEADOS } = require("../config");
 const { guardarEnSheet } = require("../utils");
+const { horariosDelDia } = require("./definir_horario");
+
 
 function iniciarSalida(msg, ahora, estadoUsuario) {
   const chatId = msg.chat.id;
@@ -38,6 +40,40 @@ async function confirmarSalida(msg, estadoUsuario) {
     delete estadoUsuario[userId];
     return;
   }
+
+  const entradaInfo = estadoUsuario[userId];
+const horarioDelDia = horariosDelDia[userId];
+
+if (!horarioDelDia || !horarioDelDia.datos) {
+  await bot.sendMessage(chatId, "⚠️ No se puede calcular el total de horas porque no definiste tu horario del día.");
+} else {
+  const parseHora = (str) => {
+    const [h, m] = str.split(":").map(Number);
+    return h * 60 + m;
+  };
+
+  const minutosEntradaReal = parseHora(entradaInfo.hora);
+  const minutosSalidaReal = parseHora(hora);
+  const minutosTrabajados = minutosSalidaReal - minutosEntradaReal;
+
+  const descansoTexto = horarioDelDia.datos.descanso || "0";
+  const minutosDescanso = descansoTexto.includes("h")
+    ? parseInt(descansoTexto) * 60
+    : parseInt(descansoTexto.replace("min", ""));
+
+  const minutosNetos = minutosTrabajados - minutosDescanso;
+
+  const jornadaTeorica = parseHora(horarioDelDia.datos.salidaPrevista) - parseHora(horarioDelDia.datos.entradaPrevista);
+  const diferencia = minutosNetos - jornadaTeorica;
+
+  if (diferencia > 0) {
+    const extraHoras = Math.floor(diferencia / 60);
+    const extraMin = diferencia % 60;
+    await bot.sendMessage(chatId, `🕐 Has trabajado ${extraHoras}h ${extraMin}min extra hoy.`);
+  } else {
+    await bot.sendMessage(chatId, `✅ Jornada completada dentro del horario previsto.`);
+  }
+}
 
   const mapsLink = `https://maps.google.com/?q=${ubicacion.lat},${ubicacion.lon}`;
   const nombre = empleado.nombre;
