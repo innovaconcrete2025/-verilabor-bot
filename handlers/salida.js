@@ -2,11 +2,17 @@ const bot = require("../bot");
 const { EMPLEADOS } = require("../config");
 const { guardarEnSheet } = require("../utils");
 const { horariosDelDia } = require("./definir_horario");
-
+const { google } = require("googleapis"); // para el append
 
 function iniciarSalida(msg, ahora, estadoUsuario) {
   const chatId = msg.chat.id;
   const userId = msg.from.id;
+  const horario = horariosDelDia[userId];
+
+  // ⛔ Bloquear si no ha definido horario
+  if (!horario || !horario.datos) {
+    return bot.sendMessage(chatId, "⛔ Debes definir tu *horario del día* antes de fichar la salida.");
+  }
 
   const fecha = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid" }).format(ahora);
   const hora = ahora.toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour12: false });
@@ -44,31 +50,23 @@ async function confirmarSalida(msg, estadoUsuario) {
   const entradaInfo = estadoUsuario[userId];
   const horarioDelDia = horariosDelDia[userId];
 
-  if (!horarioDelDia || !horarioDelDia.datos || !horarioDelDia.datos.salida) {
-    await bot.sendMessage(chatId, "⚠️ No puedes registrar la salida porque no has definido tu horario del día.");
-    delete estadoUsuario[userId];
-    return;
-  }
+  const parseHora = (str) => {
+    const [h, m] = str.split(":").map(Number);
+    return h * 60 + m;
+  };
 
-  const [hReal, mReal] = hora.split(":").map(Number);
-  const [hPrevista, mPrevista] = horarioDelDia.datos.salida.split(":").map(Number);
-  const minutosReales = hReal * 60 + mReal;
-  const minutosPrevistos = hPrevista * 60 + mPrevista;
+  const minutosReales = parseHora(hora);
+  const minutosPrevistos = parseHora(horarioDelDia.datos.salida);
 
+  // ⛔ Bloquear si intenta salir antes de la hora prevista
   if (minutosReales < minutosPrevistos) {
     await bot.sendMessage(chatId, `⛔ No puedes registrar la salida antes de tu hora prevista: ${horarioDelDia.datos.salida}`);
     delete estadoUsuario[userId];
     return;
   }
 
-  const parseHora = (str) => {
-    const [h, m] = str.split(":").map(Number);
-    return h * 60 + m;
-  };
-
   const minutosEntradaReal = parseHora(entradaInfo.hora);
-  const minutosSalidaReal = parseHora(hora);
-  const minutosTrabajados = minutosSalidaReal - minutosEntradaReal;
+  const minutosTrabajados = minutosReales - minutosEntradaReal;
 
   const descansoTexto = horarioDelDia.datos.descanso || "0";
   const minutosDescanso = descansoTexto.includes("h")
@@ -91,7 +89,7 @@ async function confirmarSalida(msg, estadoUsuario) {
     await bot.sendMessage(chatId, `✅ Jornada completada dentro del horario previsto.`);
   }
 
-  await sheets.spreadsheets.values.append({
+  await google.sheets("v4").spreadsheets.values.append({
     spreadsheetId: empleado.sheet_id,
     range: "HorasExtra!A:H",
     valueInputOption: "USER_ENTERED",
@@ -133,7 +131,6 @@ async function confirmarSalida(msg, estadoUsuario) {
 
   delete estadoUsuario[userId];
 }
-
 
 module.exports = {
   iniciarSalida,
