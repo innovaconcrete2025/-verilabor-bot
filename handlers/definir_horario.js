@@ -104,7 +104,7 @@ function iniciarDefinicionHorario(bot) {
         parse_mode: "Markdown",
         reply_markup: {
           keyboard: [
-            [{ text: "✅ Guardar horario completo" }],
+            [{ text: "✅ Horario guardado correctamente" }],
             [{ text: "❌ Cancelar horario" }]
           ],
           resize_keyboard: true,
@@ -113,7 +113,7 @@ function iniciarDefinicionHorario(bot) {
       });
     }
 
-    if (texto === "✅ Guardar horario completo" && estado.paso === "confirmarTodo") {
+    if (texto === "✅ Horario guardado correctamente" && estado.paso === "confirmarTodo") {
       const ahora = new Date();
       const fecha = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid" }).format(ahora);
 
@@ -128,7 +128,7 @@ function iniciarDefinicionHorario(bot) {
         }
       });
 
-      await bot.sendMessage(chatId, "✅ Horario guardado correctamente. Ya puedes pulsar el comando *🟢 Entrada* cuando estés listo.", {
+      await bot.sendMessage(chatId, "⚠️ *Atención:* ahora debes pulsar el comando *🟢 Entrada* para completar tu fichaje de hoy.", {
         parse_mode: "Markdown"
       });
 
