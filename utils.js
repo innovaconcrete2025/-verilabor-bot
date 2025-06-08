@@ -31,20 +31,23 @@ async function guardarEnSheet(empleado, fecha, hora, tipo, detalle) {
     mensajeDetallado = `🕓 🟢 Entrada registrada\n👷 Empleado: ${nombre}\n📅 Fecha: ${fecha}\n🕒 Hora: ${hora}`;
   } else if (tipo === "Salida") {
     mensajeDetallado = `🕓 🔴 Salida registrada\n👷 Empleado: ${nombre}\n📅 Fecha: ${fecha}\n🕒 Hora: ${hora}`;
+  } else if (tipo === "Salida urgente") {
+    mensajeDetallado = `🔺 Salida urgente\n👷 Empleado: ${nombre}\n📅 Fecha: ${fecha}\n🕒 Hora: ${hora}`;
   }
 
   const row = {
-    Entrada: [fecha, hora, mensajeDetallado, "", "", "", "", ""],
-    Salida: [fecha, hora, "", mensajeDetallado, "", "", "", ""],
-    Ubicación: [fecha, hora, "", "", detalle, "", "", ""],
-    Adelanto: [fecha, hora, "", "", "", detalle, "", ""],
-    Ausencia: [fecha, hora, "", "", "", "", detalle, ""],
-    Resumen: [fecha, hora, "", "", "", "", "", detalle]
-  }[tipo] || [fecha, hora, detalle, "", "", "", "", ""];
+    Entrada: [fecha, hora, mensajeDetallado, "", "", "", "", "", ""],
+    Salida: [fecha, hora, "", mensajeDetallado, "", "", "", "", ""],
+    Salida urgente: [fecha, hora, "", "", mensajeDetallado, "", "", "", ""],
+    Ubicación: [fecha, hora, "", "", "", detalle, "", "", ""],
+    Adelanto: [fecha, hora, "", "", "", "", detalle, "", ""],
+    Ausencia: [fecha, hora, "", "", "", "", "", detalle, ""],
+    Resumen: [fecha, hora, "", "", "", "", "", "", detalle]
+  }[tipo] || [fecha, hora, detalle, "", "", "", "", "", ""];
 
   await sheets.spreadsheets.values.append({
     spreadsheetId: empleado.sheet_id,
-    range: "A1:H1",
+    range: "A1:I1", // A–I = 9 columnas
     valueInputOption: "USER_ENTERED",
     requestBody: { values: [row] }
   });
