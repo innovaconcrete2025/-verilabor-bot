@@ -8,6 +8,7 @@ function refrescarTeclado(chatId) {
         [{ text: "🗓️ Definir horario de hoy" }],
         [{ text: "🟢 Entrada" }],
         [{ text: "🔴 Salida" }],
+        [{ text: "🔺 Salida urgente" }],
         [{ text: "💰 Adelanto" }],
         [{ text: "🚫 Avisar ausencia" }],
         [{ text: "📊 Resumen" }],
