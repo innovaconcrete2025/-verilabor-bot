@@ -6,6 +6,13 @@ const { handleStart } = require("./handlers/start");
 const { iniciarEntrada, confirmarEntrada } = require("./handlers/entrada");
 const { iniciarSalida, confirmarSalida } = require("./handlers/salida");
 const {
+  iniciarSalidaUrgente,
+  procesarMotivoSalidaUrgente,
+  confirmarSalidaUrgente,
+  cancelarSalidaUrgente
+} = require("./handlers/salida_urgente");
+
+const {
   mostrarSolicitudAdelanto,
   procesarAdelanto,
   confirmarAdelanto,
@@ -50,6 +57,7 @@ if (texto === "📋 Menú") {
         [{ text: "🗓️ Definir horario de hoy" }],
         [{ text: "🟢 Entrada" }],
         [{ text: "🔴 Salida" }],
+        [{ text: "🔺 Salida urgente" }],
         [{ text: "💰 Adelanto" }],
         [{ text: "🚫 Avisar ausencia" }],
         [{ text: "📊 Resumen" }],
@@ -126,11 +134,28 @@ if (tipo === "Resumen") {
   if (texto === "🔴 Salida") {
     return iniciarSalida(msg, ahora, estadoUsuario);
   }
+ 
+  if (texto === "🔺 Salida urgente") {
+  return iniciarSalidaUrgente(msg, ahora, estadoUsuario);
+}
+
+if (estadoUsuario[userId]?.tipo === "SalidaUrgente" && estadoUsuario[userId]?.esperandoMotivo) {
+  return procesarMotivoSalidaUrgente(msg, estadoUsuario);
+}
+
+if (estadoUsuario[userId]?.tipo === "SalidaUrgente" && texto === "✅ Aceptar") {
+  return confirmarSalidaUrgente(msg, estadoUsuario);
+}
+
+if (estadoUsuario[userId]?.tipo === "SalidaUrgente" && texto === "❌ Cancelar") {
+  return cancelarSalidaUrgente(msg, estadoUsuario);
+}
+
 
   if (texto?.includes("Avisar ausencia")) {
   return handleAusencia(msg, ahora, estadoUsuario);
   }
-}); // <- Cierre correcto de bot.on("message")
+}); 
 
 function esFechaValidaDelMes(fechaTexto, mesActual, añoActual) {
   const partes = fechaTexto.split("/");
