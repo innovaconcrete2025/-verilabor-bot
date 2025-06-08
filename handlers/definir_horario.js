@@ -143,5 +143,7 @@ function iniciarDefinicionHorario(bot) {
 }
 
 module.exports = {
-  iniciarDefinicionHorario
+  iniciarDefinicionHorario,
+  horariosDelDia: estadoHorario // <== esto es lo importante
 };
+
