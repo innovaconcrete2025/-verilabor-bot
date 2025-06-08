@@ -42,25 +42,29 @@ async function confirmarSalida(msg, estadoUsuario) {
   }
 
   const entradaInfo = estadoUsuario[userId];
-const horarioDelDia = horariosDelDia[userId];
+  const horarioDelDia = horariosDelDia[userId];
 
-// ⛔ Validar si el empleado intenta salir antes de la hora prevista
-if (!horarioDelDia || !horarioDelDia.datos || !horarioDelDia.datos.salida) {
-  await bot.sendMessage(chatId, "⚠️ No puedes registrar la salida porque no has definido tu horario del día.");
-  delete estadoUsuario[userId];
-  return;
-}
+  if (!horarioDelDia || !horarioDelDia.datos || !horarioDelDia.datos.salida) {
+    await bot.sendMessage(chatId, "⚠️ No puedes registrar la salida porque no has definido tu horario del día.");
+    delete estadoUsuario[userId];
+    return;
+  }
 
-const [hReal, mReal] = hora.split(":").map(Number);
-const [hPrevista, mPrevista] = horarioDelDia.datos.salida.split(":").map(Number);
-const minutosReales = hReal * 60 + mReal;
-const minutosPrevistos = hPrevista * 60 + mPrevista;
+  const [hReal, mReal] = hora.split(":").map(Number);
+  const [hPrevista, mPrevista] = horarioDelDia.datos.salida.split(":").map(Number);
+  const minutosReales = hReal * 60 + mReal;
+  const minutosPrevistos = hPrevista * 60 + mPrevista;
 
-if (minutosReales < minutosPrevistos) {
-  await bot.sendMessage(chatId, `⛔ No puedes registrar la salida antes de tu hora prevista: ${horarioDelDia.datos.salida}`);
-  delete estadoUsuario[userId];
-  return;
-}
+  if (minutosReales < minutosPrevistos) {
+    await bot.sendMessage(chatId, `⛔ No puedes registrar la salida antes de tu hora prevista: ${horarioDelDia.datos.salida}`);
+    delete estadoUsuario[userId];
+    return;
+  }
+
+  const parseHora = (str) => {
+    const [h, m] = str.split(":").map(Number);
+    return h * 60 + m;
+  };
 
   const minutosEntradaReal = parseHora(entradaInfo.hora);
   const minutosSalidaReal = parseHora(hora);
@@ -76,31 +80,34 @@ if (minutosReales < minutosPrevistos) {
   const jornadaTeorica = parseHora(horarioDelDia.datos.salidaPrevista) - parseHora(horarioDelDia.datos.entradaPrevista);
   const diferencia = minutosNetos - jornadaTeorica;
 
+  let extraHoras = 0;
+  let extraMin = 0;
+
   if (diferencia > 0) {
-    const extraHoras = Math.floor(diferencia / 60);
-    const extraMin = diferencia % 60;
+    extraHoras = Math.floor(diferencia / 60);
+    extraMin = diferencia % 60;
     await bot.sendMessage(chatId, `🕐 Has trabajado ${extraHoras}h ${extraMin}min extra hoy.`);
   } else {
     await bot.sendMessage(chatId, `✅ Jornada completada dentro del horario previsto.`);
-    await sheets.spreadsheets.values.append({
-  spreadsheetId: empleado.sheet_id,
-  range: "HorasExtra!A:H",
-  valueInputOption: "USER_ENTERED",
-  requestBody: {
-    values: [[
-      fecha,
-      empleado.nombre,
-      entradaInfo.hora,
-      hora,
-      descansoTexto,
-      `${horarioDelDia.datos.entradaPrevista}–${horarioDelDia.datos.salidaPrevista}`,
-      `${Math.floor(minutosNetos / 60)}h ${minutosNetos % 60}min`,
-      `${extraHoras}h ${extraMin}min`
-    ]]
   }
-});
- }
-}
+
+  await sheets.spreadsheets.values.append({
+    spreadsheetId: empleado.sheet_id,
+    range: "HorasExtra!A:H",
+    valueInputOption: "USER_ENTERED",
+    requestBody: {
+      values: [[
+        fecha,
+        empleado.nombre,
+        entradaInfo.hora,
+        hora,
+        descansoTexto,
+        `${horarioDelDia.datos.entradaPrevista}–${horarioDelDia.datos.salidaPrevista}`,
+        `${Math.floor(minutosNetos / 60)}h ${minutosNetos % 60}min`,
+        `${extraHoras}h ${extraMin}min`
+      ]]
+    }
+  });
 
   const mapsLink = `https://maps.google.com/?q=${ubicacion.lat},${ubicacion.lon}`;
   const nombre = empleado.nombre;
@@ -126,6 +133,7 @@ if (minutosReales < minutosPrevistos) {
 
   delete estadoUsuario[userId];
 }
+
 
 module.exports = {
   iniciarSalida,
