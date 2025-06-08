@@ -2,7 +2,6 @@ const bot = require("../bot");
 const { EMPLEADOS } = require("../config");
 const { guardarEnSheet } = require("../utils");
 const { horariosDelDia } = require("./definir_horario");
-const { google } = require("googleapis"); // para el append
 
 function iniciarSalida(msg, ahora, estadoUsuario) {
   const chatId = msg.chat.id;
@@ -51,7 +50,7 @@ async function confirmarSalida(msg, estadoUsuario) {
   const horarioDelDia = horariosDelDia[userId];
 
   const parseHora = (str) => {
-    const [h, m] = str.split(":").map(Number);
+    const [h, m] = str.split(":" ).map(Number);
     return h * 60 + m;
   };
 
@@ -89,24 +88,6 @@ async function confirmarSalida(msg, estadoUsuario) {
     await bot.sendMessage(chatId, `✅ Jornada completada dentro del horario previsto.`);
   }
 
-  await google.sheets("v4").spreadsheets.values.append({
-    spreadsheetId: empleado.sheet_id,
-    range: "HorasExtra!A:H",
-    valueInputOption: "USER_ENTERED",
-    requestBody: {
-      values: [[
-        fecha,
-        empleado.nombre,
-        entradaInfo.hora,
-        hora,
-        descansoTexto,
-        `${horarioDelDia.datos.entradaPrevista}–${horarioDelDia.datos.salidaPrevista}`,
-        `${Math.floor(minutosNetos / 60)}h ${minutosNetos % 60}min`,
-        `${extraHoras}h ${extraMin}min`
-      ]]
-    }
-  });
-
   const mapsLink = `https://maps.google.com/?q=${ubicacion.lat},${ubicacion.lon}`;
   const nombre = empleado.nombre;
   const canalId = empleado.canal_id;
@@ -122,7 +103,13 @@ async function confirmarSalida(msg, estadoUsuario) {
     `🕓 *🔴 Salida registrada*\n\n` +
     `👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n🌍 [Ver ubicación](${mapsLink})`;
 
-  await guardarEnSheet(empleado, fecha, hora, "Salida", detalle);
+  await guardarEnSheet(empleado, fecha, hora, "Salida", detalle, {
+    horasTrabajadas: `${Math.floor(minutosTrabajados / 60)}h ${minutosTrabajados % 60}min`,
+    descanso: `${minutosDescanso} min`,
+    netas: `${Math.floor(minutosNetos / 60)}h ${minutosNetos % 60}min`,
+    extras: `${extraHoras}h ${extraMin}min`
+  });
+
   await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
 
   await bot.sendMessage(chatId, "✅ Salida registrada correctamente.", {
