@@ -117,6 +117,8 @@ function iniciarDefinicionHorario(bot) {
       const ahora = new Date();
       const fecha = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid" }).format(ahora);
 
+      estado.completado = true;
+
       await sheets.spreadsheets.values.append({
         spreadsheetId: empleado.sheet_id,
         range: "HorarioDiario!A1:E1",
