@@ -38,7 +38,7 @@ async function guardarEnSheet(empleado, fecha, hora, tipo, detalle) {
   const row = {
     Entrada: [fecha, hora, mensajeDetallado, "", "", "", "", "", ""],
     Salida: [fecha, hora, "", mensajeDetallado, "", "", "", "", ""],
-    Salida urgente: [fecha, hora, "", "", mensajeDetallado, "", "", "", ""],
+    "Salida urgente": [fecha, hora, "", "", mensajeDetallado, "", "", "", ""],
     Ubicación: [fecha, hora, "", "", "", detalle, "", "", ""],
     Adelanto: [fecha, hora, "", "", "", "", detalle, "", ""],
     Ausencia: [fecha, hora, "", "", "", "", "", detalle, ""],
