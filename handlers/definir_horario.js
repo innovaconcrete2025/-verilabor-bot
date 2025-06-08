@@ -132,7 +132,7 @@ function iniciarDefinicionHorario(bot) {
         parse_mode: "Markdown"
       });
 
-      delete estadoHorario[userId];
+      estadoHorario[userId].completado = true;
       return refrescarTeclado(chatId);
     }
 
