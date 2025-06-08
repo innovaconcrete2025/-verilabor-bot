@@ -27,7 +27,7 @@ async function handleResumen(msg, estadoUsuario) {
   const ahora = new Date();
   const res = await sheets.spreadsheets.values.get({
     spreadsheetId: empleado.sheet_id,
-    range: "A:H"
+    range: "A:M"
   });
 
   const filas = res.data.values || [];
@@ -41,12 +41,38 @@ async function handleResumen(msg, estadoUsuario) {
   let detalleAdelantos = [];
   let ausencias = 0;
   let diasTrabajados = new Set();
+  let horasTrabajadasTotales = 0;
+  let horasExtrasTotales = 0;
+
 
   for (let i = 2; i < filas.length; i++) {
     const [fechaF, , entrada, salida, , adelanto, ausencia] = filas[i];
     try {
       if (!esFechaValidaDelMes(fechaF, mesActual, añoActual)) continue;
       const fechaKey = fechaF;
+      
+            // 🔢 Extraer horas trabajadas y horas extra desde columnas L y M
+      const horasTrabajadas = filas[i][11]; // Columna L (🕐 Horas trabajadas)
+      const horasExtras = filas[i][12];     // Columna M (🕐 Horas extra)
+
+      if (horasTrabajadas) {
+        const matchHoras = horasTrabajadas.match(/(\d+)h\s+(\d+)min/);
+        if (matchHoras) {
+          const h = parseInt(matchHoras[1]);
+          const m = parseInt(matchHoras[2]);
+          horasTrabajadasTotales += h * 60 + m;
+        }
+      }
+
+      if (horasExtras) {
+        const matchExtras = horasExtras.match(/(\d+)h\s+(\d+)min/);
+        if (matchExtras) {
+          const h = parseInt(matchExtras[1]);
+          const m = parseInt(matchExtras[2]);
+          horasExtrasTotales += h * 60 + m;
+        }
+      }
+
 
       if (entrada) entradas++, diasTrabajados.add(fechaKey);
       if (salida) salidas++, diasTrabajados.add(fechaKey);
@@ -68,7 +94,12 @@ async function handleResumen(msg, estadoUsuario) {
   }
 
   const resumenTexto =
-    `📊 *Resumen actual*\n\n✅ Entradas: ${entradas}\n🔚 Salidas: ${salidas}\n📅 Días trabajados: ${diasTrabajados.size}\n🚫 Ausencias: ${ausencias}\n💰 Adelantos:\n${detalleAdelantos.join("\n") || "-"}\n💶 Total: ${totalAdelanto.toFixed(2)} €`;
+  const htH = Math.floor(horasTrabajadasTotales / 60);
+  const htM = horasTrabajadasTotales % 60;
+  const heH = Math.floor(horasExtrasTotales / 60);
+  const heM = horasExtrasTotales % 60;
+
+    `📊 *Resumen actual*\n\n✅ Entradas: ${entradas}\n🔚 Salidas: ${salidas}\n📅 Días trabajados: ${diasTrabajados.size}\n🕐 Horas trabajadas: ${htH}h ${htM}min\n🕐 Horas extra: ${heH}h ${heM}min\n🚫 Ausencias: ${ausencias}\n💰 Adelantos:\n${detalleAdelantos.join("\n") || "-"}\n💶 Total: ${totalAdelanto.toFixed(2)} €`;
 
   const fecha = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid" }).format(ahora);
   const hora = ahora.toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour12: false });
