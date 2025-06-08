@@ -44,13 +44,23 @@ async function confirmarSalida(msg, estadoUsuario) {
   const entradaInfo = estadoUsuario[userId];
 const horarioDelDia = horariosDelDia[userId];
 
-if (!horarioDelDia || !horarioDelDia.datos) {
-  await bot.sendMessage(chatId, "⚠️ No se puede calcular el total de horas porque no definiste tu horario del día.");
-} else {
-  const parseHora = (str) => {
-    const [h, m] = str.split(":").map(Number);
-    return h * 60 + m;
-  };
+// ⛔ Validar si el empleado intenta salir antes de la hora prevista
+if (!horarioDelDia || !horarioDelDia.datos || !horarioDelDia.datos.salida) {
+  await bot.sendMessage(chatId, "⚠️ No puedes registrar la salida porque no has definido tu horario del día.");
+  delete estadoUsuario[userId];
+  return;
+}
+
+const [hReal, mReal] = hora.split(":").map(Number);
+const [hPrevista, mPrevista] = horarioDelDia.datos.salida.split(":").map(Number);
+const minutosReales = hReal * 60 + mReal;
+const minutosPrevistos = hPrevista * 60 + mPrevista;
+
+if (minutosReales < minutosPrevistos) {
+  await bot.sendMessage(chatId, `⛔ No puedes registrar la salida antes de tu hora prevista: ${horarioDelDia.datos.salida}`);
+  delete estadoUsuario[userId];
+  return;
+}
 
   const minutosEntradaReal = parseHora(entradaInfo.hora);
   const minutosSalidaReal = parseHora(hora);
