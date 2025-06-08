@@ -119,6 +119,12 @@ function iniciarDefinicionHorario(bot) {
 
       estado.completado = true;
 
+      estado.datos = {
+  entradaPrevista: estado.entrada,
+  salidaPrevista: estado.salida,
+  descanso: `${estado.descanso}min`
+};
+
       await sheets.spreadsheets.values.append({
         spreadsheetId: empleado.sheet_id,
         range: "HorarioDiario!A1:E1",
