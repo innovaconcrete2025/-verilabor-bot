@@ -1,6 +1,6 @@
 const bot = require("../bot");
 const { EMPLEADOS } = require("../config");
-const { guardarEnSheet } = require("../utils");
+const { guardarEnSheet, refrescarTeclado } = require("../utils");
 
 function iniciarSalidaUrgente(msg, ahora, estadoUsuario) {
   const chatId = msg.chat.id;
@@ -13,7 +13,7 @@ function iniciarSalidaUrgente(msg, ahora, estadoUsuario) {
     tipo: "SalidaUrgente",
     fecha,
     hora,
-    paso: "ubicacion"
+    esperandoUbicacion: true
   };
 
   return bot.sendMessage(chatId, `📍 Por favor, envía tu ubicación para registrar la *Salida urgente*`, {
@@ -26,59 +26,50 @@ function iniciarSalidaUrgente(msg, ahora, estadoUsuario) {
   });
 }
 
-async function procesarSalidaUrgente(msg, estadoUsuario) {
-  const chatId = msg.chat.id;
+function procesarMotivoSalidaUrgente(msg, estadoUsuario) {
   const userId = msg.from.id;
-  const datos = estadoUsuario[userId];
+  const chatId = msg.chat.id;
 
-  if (!datos) return;
+  estadoUsuario[userId].motivo = msg.text;
+  estadoUsuario[userId].esperandoMotivo = false;
 
-  if (msg.location && datos.paso === "ubicacion") {
-    datos.ubicacion = {
-      lat: msg.location.latitude,
-      lon: msg.location.longitude
-    };
-    datos.paso = "motivo";
-    return bot.sendMessage(chatId, `📝 Escribe el *motivo* de la salida urgente:`, { parse_mode: "Markdown" });
-  }
+  const { fecha, hora, motivo } = estadoUsuario[userId];
 
-  if (msg.text && datos.paso === "motivo") {
-    datos.motivo = msg.text.trim();
-    datos.paso = "confirmar";
+  const resumen =
+    `📝 Motivo: ${motivo}\n📅 Fecha: ${fecha}\n🕒 Hora: ${hora}\n\n¿Confirmas la salida urgente?`;
 
-    return bot.sendMessage(chatId, `¿Confirmas registrar la *salida urgente* con el siguiente motivo?
-
-"${datos.motivo}"`, {
-      parse_mode: "Markdown",
-      reply_markup: {
-        inline_keyboard: [
-          [
-            { text: "✅ Aceptar", callback_data: "confirmar_salida_urgente" },
-            { text: "❌ Cancelar", callback_data: "cancelar_salida_urgente" }
-          ]
-        ]
-      }
-    });
-  }
+  return bot.sendMessage(chatId, resumen, {
+    reply_markup: {
+      keyboard: [["✅ Aceptar", "❌ Cancelar"]],
+      resize_keyboard: true,
+      one_time_keyboard: true
+    }
+  });
 }
 
-async function confirmarSalidaUrgente(callbackQuery, estadoUsuario) {
-  const userId = callbackQuery.from.id;
-  const chatId = callbackQuery.message.chat.id;
-  const datos = estadoUsuario[userId];
+async function confirmarSalidaUrgente(msg, estadoUsuario) {
+  const userId = msg.from.id;
+  const chatId = msg.chat.id;
   const empleado = EMPLEADOS[userId];
 
-  if (!datos || !empleado) return;
+  if (!estadoUsuario[userId] || !empleado) return;
 
-  const { fecha, hora, ubicacion, motivo } = datos;
-
-  const mapsLink = `https://maps.google.com/?q=${ubicacion.lat},${ubicacion.lon}`;
+  const { fecha, hora, ubicacion, motivo } = estadoUsuario[userId];
   const nombre = empleado.nombre;
   const canalId = empleado.canal_id;
+  const mapsLink = `https://maps.google.com/?q=${ubicacion.lat},${ubicacion.lon}`;
 
-  const detalle = `🔺 Salida urgente registrada\n👷 Empleado: ${nombre}\n📅 Fecha: ${fecha}\n🕒 Hora: ${hora}\n📝 Motivo: ${motivo}\n🌍 Ver ubicación: ${mapsLink}`;
+  const detalle =
+    `🔺 Salida urgente registrada\n` +
+    `👷 Empleado: ${nombre}\n` +
+    `📅 Fecha: ${fecha}\n` +
+    `🕒 Hora: ${hora}\n` +
+    `📝 Motivo: ${motivo}\n` +
+    `🌍 Ver ubicación: ${mapsLink}`;
 
-  const mensaje = `🔺 *Salida urgente registrada*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n📝 *Motivo:* ${motivo}\n🌍 [Ver ubicación](${mapsLink})`;
+  const mensaje =
+    `🔺 *Salida urgente registrada*\n\n` +
+    `👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n📝 *Motivo:* ${motivo}\n🌍 [Ver ubicación](${mapsLink})`;
 
   await guardarEnSheet(empleado, fecha, hora, "Salida urgente", detalle);
   await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
@@ -87,20 +78,21 @@ async function confirmarSalidaUrgente(callbackQuery, estadoUsuario) {
   });
 
   delete estadoUsuario[userId];
+  return refrescarTeclado(chatId);
 }
 
-async function cancelarSalidaUrgente(callbackQuery, estadoUsuario) {
-  const chatId = callbackQuery.message.chat.id;
-  const userId = callbackQuery.from.id;
+function cancelarSalidaUrgente(msg, estadoUsuario) {
+  const chatId = msg.chat.id;
+  const userId = msg.from.id;
+
   delete estadoUsuario[userId];
-  await bot.sendMessage(chatId, "❌ Salida urgente cancelada.", {
-    reply_markup: { remove_keyboard: true }
-  });
+  bot.sendMessage(chatId, "❌ Salida urgente cancelada.");
+  return refrescarTeclado(chatId);
 }
 
 module.exports = {
   iniciarSalidaUrgente,
-  procesarSalidaUrgente,
+  procesarMotivoSalidaUrgente,
   confirmarSalidaUrgente,
   cancelarSalidaUrgente
 };
