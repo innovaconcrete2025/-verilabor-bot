@@ -93,13 +93,15 @@ async function handleResumen(msg, estadoUsuario) {
     }
   }
 
-  const resumenTexto =
-  const htH = Math.floor(horasTrabajadasTotales / 60);
-  const htM = horasTrabajadasTotales % 60;
-  const heH = Math.floor(horasExtrasTotales / 60);
-  const heM = horasExtrasTotales % 60;
+  // Primero calculamos horas trabajadas y extras
+const htH = Math.floor(horasTrabajadasTotales / 60);
+const htM = horasTrabajadasTotales % 60;
+const heH = Math.floor(horasExtrasTotales / 60);
+const heM = horasExtrasTotales % 60;
 
-    `📊 *Resumen actual*\n\n✅ Entradas: ${entradas}\n🔚 Salidas: ${salidas}\n📅 Días trabajados: ${diasTrabajados.size}\n🕐 Horas trabajadas: ${htH}h ${htM}min\n🕐 Horas extra: ${heH}h ${heM}min\n🚫 Ausencias: ${ausencias}\n💰 Adelantos:\n${detalleAdelantos.join("\n") || "-"}\n💶 Total: ${totalAdelanto.toFixed(2)} €`;
+// Ahora sí, ya podemos usar esos valores para formar el texto
+const resumenTexto =
+  `📊 *Resumen actual*\n\n✅ Entradas: ${entradas}\n🔚 Salidas: ${salidas}\n📅 Días trabajados: ${diasTrabajados.size}\n🕐 Horas trabajadas: ${htH}h ${htM}min\n🕐 Horas extra: ${heH}h ${heM}min\n🚫 Ausencias: ${ausencias}\n💰 Adelantos:\n${detalleAdelantos.join("\n") || "-"}\n💶 Total: ${totalAdelanto.toFixed(2)} €`;
 
   const fecha = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid" }).format(ahora);
   const hora = ahora.toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour12: false });
