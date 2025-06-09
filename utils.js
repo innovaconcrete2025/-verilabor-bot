@@ -11,6 +11,7 @@ function refrescarTeclado(chatId) {
         [{ text: "🔺 Salida urgente" }],
         [{ text: "💰 Adelanto" }],
         [{ text: "🚫 Avisar ausencia" }],
+        [{ text: "🏖️ Registrar vacaciones" }],
         [{ text: "📊 Resumen" }],
         [{ text: "/ayuda" }]
       ],
