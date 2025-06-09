@@ -22,8 +22,7 @@ function refrescarTeclado(chatId) {
 module.exports = { refrescarTeclado };
 
 
-
-async function guardarEnSheet(empleado, fecha, hora, tipo, detalle) {
+async function guardarEnSheet(empleado, fecha, hora, tipo, detalle, horasExtras = {}) {
   const nombre = empleado.nombre;
 
   let mensajeDetallado = "";
@@ -36,18 +35,18 @@ async function guardarEnSheet(empleado, fecha, hora, tipo, detalle) {
   }
 
   const row = {
-    Entrada: [fecha, hora, mensajeDetallado, "", "", "", "", "", ""],
-    Salida: [fecha, hora, "", mensajeDetallado, "", "", "", "", ""],
-    "Salida urgente": [fecha, hora, "", "", mensajeDetallado, "", "", "", ""],
-    Ubicación: [fecha, hora, "", "", "", detalle, "", "", ""],
-    Adelanto: [fecha, hora, "", "", "", "", detalle, "", ""],
-    Ausencia: [fecha, hora, "", "", "", "", "", detalle, ""],
-    Resumen: [fecha, hora, "", "", "", "", "", "", detalle]
-  }[tipo] || [fecha, hora, detalle, "", "", "", "", "", ""];
+    Entrada: [fecha, hora, mensajeDetallado, "", "", "", "", "", "", "", "", "", ""],
+    Salida: [fecha, hora, "", mensajeDetallado, "", "", "", "", horasExtras.horasTrabajadas || "", horasExtras.descanso || "", horasExtras.netas || "", horasExtras.extras || "", ""],
+    "Salida urgente": [fecha, hora, "", "", mensajeDetallado, "", "", "", "", "", "", "", ""],
+    Ubicación: [fecha, hora, "", "", "", detalle, "", "", "", "", "", "", ""],
+    Adelanto: [fecha, hora, "", "", "", "", detalle, "", "", "", "", "", ""],
+    Ausencia: [fecha, hora, "", "", "", "", "", detalle, "", "", "", "", ""],
+    Resumen: [fecha, hora, "", "", "", "", "", "", "", "", "", "", detalle]
+  }[tipo] || [fecha, hora, detalle, "", "", "", "", "", "", "", "", "", ""];
 
   await sheets.spreadsheets.values.append({
     spreadsheetId: empleado.sheet_id,
-    range: "A1:I1", // A–I = 9 columnas
+    range: "A1:M1", // A–M = 13 columnas
     valueInputOption: "USER_ENTERED",
     requestBody: { values: [row] }
   });
