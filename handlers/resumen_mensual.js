@@ -2,11 +2,12 @@ const bot = require("../bot");
 const sheets = require("../sheets");
 const { EMPLEADOS } = require("../config");
 
-function esFechaValidaDelMes(fechaTexto, mes, año) {
+function esFechaDelMes(fechaTexto, mes, año) {
   const partes = fechaTexto.split("/");
   if (partes.length !== 3) return false;
   const [dia, mesF, añoF] = partes.map(Number);
   if (!dia || !mesF || !añoF) return false;
+
   const fecha = new Date(añoF, mesF - 1, dia);
   return (
     fecha instanceof Date &&
@@ -16,23 +17,29 @@ function esFechaValidaDelMes(fechaTexto, mes, año) {
   );
 }
 
+function convertirMinutosAHoras(mins) {
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return `${h}h ${m}min`;
+}
+
 async function generarResumenMensual() {
   const ahora = new Date();
-  const mesActual = ahora.getMonth(); // para revisar el mes que termina
+  const mesActual = ahora.getMonth() + 1;
   const añoActual = ahora.getFullYear();
-  const mesResumen = mesActual + 1;
+  const fecha = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid" }).format(ahora);
+  const hora = ahora.toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour12: false });
 
   for (const userId in EMPLEADOS) {
-    const empleado = EMPLEADOS[userId];
-    const canalId = empleado.canal_id;
-    const sheetId = empleado.sheet_id;
+    const { nombre, sheet_id, canal_id } = EMPLEADOS[userId];
 
     const res = await sheets.spreadsheets.values.get({
-      spreadsheetId: sheetId,
+      spreadsheetId: sheet_id,
       range: "A:N"
     });
 
     const filas = res.data.values || [];
+
     let entradas = 0;
     let salidas = 0;
     let adelantos = 0;
@@ -46,40 +53,18 @@ async function generarResumenMensual() {
 
     for (let i = 2; i < filas.length; i++) {
       const fila = filas[i];
-      const [fechaF, , entrada, salida, , adelanto, ausencia] = fila;
+      const [fechaF, , entrada, salida, , ubicacion, adelanto, ausencia] = fila;
 
-      if (!esFechaValidaDelMes(fechaF, mesResumen, añoActual)) continue;
+      if (!esFechaDelMes(fechaF, mesActual, añoActual)) continue;
       const fechaKey = fechaF;
-
-      const horasTrabajadas = fila[11];
-      const horasExtras = fila[12];
-      const vacacionesTexto = fila[13];
-
-      if (horasTrabajadas) {
-        const matchHoras = horasTrabajadas.match(/(\d+)h\s+(\d+)min/);
-        if (matchHoras) {
-          const h = parseInt(matchHoras[1]);
-          const m = parseInt(matchHoras[2]);
-          horasTrabajadasTotales += h * 60 + m;
-        }
-      }
-
-      if (horasExtras) {
-        const matchExtras = horasExtras.match(/(\d+)h\s+(\d+)min/);
-        if (matchExtras) {
-          const h = parseInt(matchExtras[1]);
-          const m = parseInt(matchExtras[2]);
-          horasExtrasTotales += h * 60 + m;
-        }
-      }
 
       if (entrada) entradas++, diasTrabajados.add(fechaKey);
       if (salida) salidas++, diasTrabajados.add(fechaKey);
       if (ausencia?.includes("🚫")) ausencias++;
-      if (vacacionesTexto?.includes("☀️")) vacaciones++;
 
-      if (adelanto) {
-        const match = adelanto.match(/💰 Importe:\s*([\d.,]+)/);
+      const adelantoTexto = fila[6];
+      if (adelantoTexto) {
+        const match = adelantoTexto.match(/💰 Importe:\s*([\d.,]+)/);
         if (match && match[1]) {
           const cantidad = parseFloat(match[1].replace(",", "."));
           if (!isNaN(cantidad)) {
@@ -89,24 +74,45 @@ async function generarResumenMensual() {
           }
         }
       }
+
+      const horasTrabajadas = fila[8]; // columna I
+      const horasExtras = fila[11];    // columna L
+      const vacacionesTexto = fila[12]; // columna M
+
+      if (vacacionesTexto?.includes("☀️")) vacaciones++;
+
+      if (horasTrabajadas) {
+        const match = horasTrabajadas.match(/(\d+)h\s+(\d+)min/);
+        if (match) {
+          const h = parseInt(match[1]);
+          const m = parseInt(match[2]);
+          horasTrabajadasTotales += h * 60 + m;
+        }
+      }
+
+      if (horasExtras) {
+        const match = horasExtras.match(/(\d+)h\s+(\d+)min/);
+        if (match) {
+          const h = parseInt(match[1]);
+          const m = parseInt(match[2]);
+          horasExtrasTotales += h * 60 + m;
+        }
+      }
     }
 
-    const htH = Math.floor(horasTrabajadasTotales / 60);
-    const htM = horasTrabajadasTotales % 60;
-    const heH = Math.floor(horasExtrasTotales / 60);
-    const heM = horasExtrasTotales % 60;
-
     const resumenTexto =
-      `📅 *Resumen mensual*\n\n✅ Entradas: ${entradas}\n🔚 Salidas: ${salidas}\n📅 Días trabajados: ${diasTrabajados.size}\n🕐 Horas trabajadas: ${htH}h ${htM}min\n🕐 Horas extra: ${heH}h ${heM}min\n☀️ Vacaciones: ${vacaciones}\n🚫 Ausencias: ${ausencias}\n💰 Adelantos:\n${detalleAdelantos.join("\n") || "-"}\n💶 Total: ${totalAdelanto.toFixed(2)} €`;
+      `📊 *Resumen mensual*\n\n👷 Empleado: ${nombre}\n\n✅ Entradas: ${entradas}\n🔚 Salidas: ${salidas}\n📅 Días trabajados: ${diasTrabajados.size}\n🕐 Horas trabajadas: ${convertirMinutosAHoras(horasTrabajadasTotales)}\n🕐 Horas extra: ${convertirMinutosAHoras(horasExtrasTotales)}\n☀️ Vacaciones: ${vacaciones}\n🚫 Ausencias: ${ausencias}\n💰 Adelantos:\n${detalleAdelantos.join("\n") || "-"}\n💶 Total: ${totalAdelanto.toFixed(2)} €`;
 
-    await bot.sendMessage(canalId, resumenTexto, { parse_mode: "Markdown" });
+    // Enviar al canal
+    await bot.sendMessage(canal_id, resumenTexto, { parse_mode: "Markdown" });
 
+    // Guardar en Sheets (columna resumen, que es N)
     await sheets.spreadsheets.values.append({
-      spreadsheetId: sheetId,
-      range: "N1:N1", // Columna resumen
+      spreadsheetId: sheet_id,
+      range: "A1:N1",
       valueInputOption: "USER_ENTERED",
       requestBody: {
-        values: [[resumenTexto]]
+        values: [[fecha, hora, "", "", "", "", "", "", "", "", "", "", "", resumenTexto]]
       }
     });
   }
