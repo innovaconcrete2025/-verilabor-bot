@@ -27,7 +27,7 @@ async function handleResumen(msg, estadoUsuario) {
   const ahora = new Date();
   const res = await sheets.spreadsheets.values.get({
     spreadsheetId: empleado.sheet_id,
-    range: "A:M"
+    range: "A:N"
   });
 
   const filas = res.data.values || [];
