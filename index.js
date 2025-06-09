@@ -32,6 +32,7 @@ const {
   confirmarResumen,
   cancelarResumen
 } = require("./handlers/resumen");
+const { generarResumenMensual } = require("./handlers/resumen_mensual");
 const { handleAyuda } = require("./handlers/ayuda");
 const { refrescarTeclado, guardarEnSheet } = require("./utils");
 const { iniciarDefinicionHorario } = require("./handlers/definir_horario");
@@ -202,6 +203,28 @@ bot.onText(/\/menu/, (msg) => {
   const chatId = msg.chat.id;
   return refrescarTeclado(chatId);
 });
+
+function esUltimoDiaDelMesHoy() {
+  const ahora = new Date();
+  const hoy = ahora.getDate();
+  const mes = ahora.getMonth();
+  const año = ahora.getFullYear();
+  const ultimoDia = new Date(año, mes + 1, 0).getDate();
+  return hoy === ultimoDia;
+}
+
+// ⏳ Ejecutar cada 12 horas
+setInterval(async () => {
+  const ahora = new Date();
+  const hora = ahora.getHours();
+  const minutos = ahora.getMinutes();
+
+  // ✅ Solo si es el último día del mes a las 23:59
+  if (esUltimoDiaDelMesHoy() && hora === 23 && minutos === 59) {
+    console.log("📅 Ejecutando resumen mensual automático...");
+    await generarResumenMensual();
+  }
+}, 1000 * 60 * 60 * 12); // Cada 12 horas
 
 bot.setMyCommands([
   { command: "start", description: "Iniciar bot y mostrar menú" },
