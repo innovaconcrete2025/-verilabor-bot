@@ -64,6 +64,7 @@ if (texto === "📋 Menú") {
         [{ text: "💰 Adelanto" }],
         [{ text: "🚫 Avisar ausencia" }],
         [{ text: "📊 Resumen" }],
+        [{ text: "📅 Resumen mensual" }],
         [{ text: "❌ Cancelar" }],
         [{ text: "/ayuda" }]
       ],
