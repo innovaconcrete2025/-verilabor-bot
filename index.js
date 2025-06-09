@@ -25,6 +25,8 @@ const {
   cancelarAusencia
 } = require("./handlers/ausencia");
 const { handleUbicacion } = require("./handlers/ubicacion");
+require("./handlers/vacaciones");
+
 const {
   handleResumen,
   confirmarResumen,
