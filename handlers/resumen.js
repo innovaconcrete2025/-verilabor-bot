@@ -40,6 +40,7 @@ async function handleResumen(msg, estadoUsuario) {
   let totalAdelanto = 0;
   let detalleAdelantos = [];
   let ausencias = 0;
+  let vacaciones = 0;
   let diasTrabajados = new Set();
   let horasTrabajadasTotales = 0;
   let horasExtrasTotales = 0;
@@ -77,6 +78,10 @@ async function handleResumen(msg, estadoUsuario) {
       if (entrada) entradas++, diasTrabajados.add(fechaKey);
       if (salida) salidas++, diasTrabajados.add(fechaKey);
       if (ausencia?.includes("🚫")) ausencias++;
+      
+      const vacacionesTexto = filas[i][12]; // Columna M (índice 12)
+      if (vacacionesTexto?.includes("☀️")) vacaciones++;
+
       if (adelanto) {
         const match = adelanto.match(/💰 Importe:\s*([\d.,]+)/);
         if (match && match[1]) {
