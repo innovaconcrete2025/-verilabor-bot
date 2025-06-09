@@ -1,5 +1,5 @@
 // handlers/vacaciones.js
-// Flujo para registrar vacaciones (registradas en la columna ☀️ Vacaciones en hoja principal)
+// Flujo para registrar vacaciones (una única fila con fecha de inicio, fin y total de días)
 
 const bot = require("../bot");
 const { EMPLEADOS } = require("../config");
@@ -80,28 +80,20 @@ bot.on("message", async (msg) => {
         return refrescarTeclado(chatId);
       }
 
-      const cursor = new Date(inicio);
-      const dias = [];
-      while (cursor <= fin) {
-        dias.push(new Date(cursor));
-        cursor.setDate(cursor.getDate() + 1);
-      }
+      const dias = Math.floor((fin - inicio) / (1000 * 60 * 60 * 24)) + 1;
+      const fechaRegistro = inicio.toLocaleDateString("es-ES");
+      const mensaje = `☀️ Vacaciones registradas\n👷 Empleado: ${nombre}\n📅 Del ${fechaInicio} al ${fechaFin}\n🗓️ Total: ${dias} días`;
 
       try {
-        for (const fechaObj of dias) {
-          const fecha = fechaObj.toLocaleDateString("es-ES");
-          const hora = "-";
-          const mensaje = `☀️ Día de vacaciones\n👷 Empleado: ${nombre}\n📅 Del ${fechaInicio} al ${fechaFin}\n🗓️ Total: ${dias.length} días`;
-          await guardarEnSheet(empleado, fecha, hora, "Vacaciones", mensaje);
-        }
+        await guardarEnSheet(empleado, fechaRegistro, "-", "Vacaciones", mensaje);
 
         bot.sendMessage(
           chatId,
-          `✅ Vacaciones registradas del ${fechaInicio} al ${fechaFin} (${dias.length} días).`
+          `✅ Vacaciones registradas del ${fechaInicio} al ${fechaFin} (${dias} días).`
         );
         bot.sendMessage(
           canalId,
-          `📢 Registro de vacaciones\n👷 ${nombre}\n📅 Del ${fechaInicio} al ${fechaFin}\n☀️ ${dias.length} días`
+          `📢 Registro de vacaciones\n👷 ${nombre}\n📅 Del ${fechaInicio} al ${fechaFin}\n☀️ ${dias} días`
         );
       } catch (error) {
         console.error("Error al registrar vacaciones:", error);
