@@ -146,6 +146,19 @@ if (tipo === "Resumen") {
 if (estadoUsuario[userId]?.tipo === "SalidaUrgente" && estadoUsuario[userId]?.esperandoMotivo) {
   return procesarMotivoSalidaUrgente(msg, estadoUsuario);
 }
+  if (texto === "📅 Resumen mensual") {
+  const dia = ahora.getDate();
+
+  if (dia === 1) {
+    await bot.sendMessage(chatId, "⏳ Generando resumen mensual...");
+    await generarResumenMensual();
+  } else {
+    await bot.sendMessage(chatId, "⚠️ El resumen mensual solo puede generarse el *día 1* del mes.", {
+      parse_mode: "Markdown"
+    });
+  }
+  return;
+}
 
 if (estadoUsuario[userId]?.tipo === "SalidaUrgente" && texto === "✅ Aceptar") {
   return confirmarSalidaUrgente(msg, estadoUsuario);
