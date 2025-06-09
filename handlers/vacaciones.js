@@ -1,5 +1,5 @@
 // handlers/vacaciones.js
-// Flujo para registrar vacaciones (registradas como "Ausencia" en hoja principal)
+// Flujo para registrar vacaciones (registradas en la columna ☀️ Vacaciones en hoja principal)
 
 const bot = require("../bot");
 const { EMPLEADOS } = require("../config");
@@ -91,8 +91,8 @@ bot.on("message", async (msg) => {
         for (const fechaObj of dias) {
           const fecha = fechaObj.toLocaleDateString("es-ES");
           const hora = "-";
-          const mensaje = "☀️ Día de vacaciones";
-          await guardarEnSheet(empleado, fecha, hora, "Ausencia", mensaje);
+          const mensaje = `☀️ Día de vacaciones\n👷 Empleado: ${nombre}\n📅 Del ${fechaInicio} al ${fechaFin}\n🗓️ Total: ${dias.length} días`;
+          await guardarEnSheet(empleado, fecha, hora, "Vacaciones", mensaje);
         }
 
         bot.sendMessage(
