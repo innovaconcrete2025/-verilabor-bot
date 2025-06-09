@@ -8,17 +8,18 @@ function iniciarSalida(msg, ahora, estadoUsuario) {
   const userId = msg.from.id;
   const horario = horariosDelDia[userId];
 
-  // ⛔ Bloquear si no ha definido horario
-  if (!horario || !horario.datos) {
+  const fechaHoy = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid" }).format(ahora);
+
+  // ⛔ Bloquear si no ha definido horario o si el horario es de otro día
+  if (!horario || !horario.datos || horario.fecha !== fechaHoy) {
     return bot.sendMessage(chatId, "⛔ Debes definir tu *horario del día* antes de fichar la salida.");
   }
 
-  const fecha = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid" }).format(ahora);
   const hora = ahora.toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour12: false });
 
   estadoUsuario[userId] = {
     tipo: "Salida",
-    fecha,
+    fecha: fechaHoy,
     hora,
     esperandoUbicacion: true
   };
