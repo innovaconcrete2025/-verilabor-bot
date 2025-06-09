@@ -45,16 +45,17 @@ async function handleResumen(msg, estadoUsuario) {
   let horasTrabajadasTotales = 0;
   let horasExtrasTotales = 0;
 
-
   for (let i = 2; i < filas.length; i++) {
-    const [fechaF, , entrada, salida, , adelanto, ausencia] = filas[i];
+    const fila = filas[i];
+    const [fechaF, , entrada, salida, , , adelanto, ausencia] = fila;
+
     try {
       if (!esFechaValidaDelMes(fechaF, mesActual, añoActual)) continue;
+
       const fechaKey = fechaF;
-      
-            // 🔢 Extraer horas trabajadas y horas extra desde columnas L y M
-      const horasTrabajadas = filas[i][11]; // Columna L (🕐 Horas trabajadas)
-      const horasExtras = filas[i][12];     // Columna M (🕐 Horas extra)
+      const horasTrabajadas = fila[8];  // Columna I
+      const horasExtras = fila[11];     // Columna L
+      const vacacionesTexto = fila[12]; // Columna M
 
       if (horasTrabajadas) {
         const matchHoras = horasTrabajadas.match(/(\d+)h\s+(\d+)min/);
@@ -74,12 +75,9 @@ async function handleResumen(msg, estadoUsuario) {
         }
       }
 
-
       if (entrada) entradas++, diasTrabajados.add(fechaKey);
       if (salida) salidas++, diasTrabajados.add(fechaKey);
       if (ausencia?.includes("🚫")) ausencias++;
-      
-      const vacacionesTexto = filas[i][12]; // Columna M (índice 12)
       if (vacacionesTexto?.includes("☀️")) vacaciones++;
 
       if (adelanto) {
@@ -98,15 +96,22 @@ async function handleResumen(msg, estadoUsuario) {
     }
   }
 
-  // Primero calculamos horas trabajadas y extras
-const htH = Math.floor(horasTrabajadasTotales / 60);
-const htM = horasTrabajadasTotales % 60;
-const heH = Math.floor(horasExtrasTotales / 60);
-const heM = horasExtrasTotales % 60;
+  const htH = Math.floor(horasTrabajadasTotales / 60);
+  const htM = horasTrabajadasTotales % 60;
+  const heH = Math.floor(horasExtrasTotales / 60);
+  const heM = horasExtrasTotales % 60;
 
-// Ahora sí, ya podemos usar esos valores para formar el texto
-const resumenTexto =
-  `📊 *Resumen actual*\n\n✅ Entradas: ${entradas}\n🔚 Salidas: ${salidas}\n📅 Días trabajados: ${diasTrabajados.size}\n🕐 Horas trabajadas: ${htH}h ${htM}min\n🕐 Horas extra: ${heH}h ${heM}min\n☀️ Vacaciones: ${vacaciones}\n🚫 Ausencias: ${ausencias}\n💰 Adelantos:\n${detalleAdelantos.join("\n") || "-"}\n💶 Total: ${totalAdelanto.toFixed(2)} €`;
+  const resumenTexto =
+    `📊 *Resumen actual*\n\n` +
+    `✅ Entradas: ${entradas}\n` +
+    `🔚 Salidas: ${salidas}\n` +
+    `📅 Días trabajados: ${diasTrabajados.size}\n` +
+    `🕐 Horas trabajadas: ${htH}h ${htM}min\n` +
+    `🕐 Horas extra: ${heH}h ${heM}min\n` +
+    `☀️ Vacaciones: ${vacaciones}\n` +
+    `🚫 Ausencias: ${ausencias}\n` +
+    `💰 Adelantos:\n${detalleAdelantos.join("\n") || "-"}\n` +
+    `💶 Total: ${totalAdelanto.toFixed(2)} €`;
 
   const fecha = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid" }).format(ahora);
   const hora = ahora.toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour12: false });
@@ -142,10 +147,10 @@ async function confirmarResumen(msg, estadoUsuario) {
 
   await sheets.spreadsheets.values.append({
     spreadsheetId: sheetId,
-    range: "A1:H1",
+    range: "A1:N1",
     valueInputOption: "USER_ENTERED",
     requestBody: {
-      values: [[fecha, hora, "", "", "", "", "", resumenTexto]]
+      values: [[fecha, hora, "", "", "", "", "", "", "", "", "", "", "", resumenTexto]]
     }
   });
 
