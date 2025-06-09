@@ -1,15 +1,12 @@
 // handlers/vacaciones.js
-// Flujo para registrar vacaciones (sin aprobación) en Verilabor
+// Flujo para registrar vacaciones (registradas como "Ausencia" en hoja principal)
 
 const bot = require("../bot");
-const sheets = require("../sheets");
 const { EMPLEADOS } = require("../config");
-const { refrescarTeclado } = require("../utils");
+const { refrescarTeclado, guardarEnSheet } = require("../utils");
 
-// Almacena el estado del flujo por usuario
 const estadosVacaciones = {};
 
-// 1️⃣ Inicia el flujo al pulsar el botón
 bot.onText(/^🏖️ Registrar vacaciones$/, (msg) => {
   const userId = msg.from.id;
   const empleado = EMPLEADOS[userId];
@@ -22,7 +19,6 @@ bot.onText(/^🏖️ Registrar vacaciones$/, (msg) => {
   );
 });
 
-// 2️⃣ Maneja los pasos sucesivos
 bot.on("message", async (msg) => {
   const userId = msg.from.id;
   const estado = estadosVacaciones[userId];
@@ -34,7 +30,6 @@ bot.on("message", async (msg) => {
   const nombre = empleado.nombre;
   const texto = (msg.text || "").trim();
 
-  // Paso 1: fecha de inicio
   if (estado.paso === 1) {
     if (!/^\d{2}\/\d{2}\/\d{4}$/.test(texto)) {
       return bot.sendMessage(chatId, "❗ Formato incorrecto. Usa DD/MM/AAAA");
@@ -47,7 +42,6 @@ bot.on("message", async (msg) => {
     );
   }
 
-  // Paso 2: fecha de fin
   if (estado.paso === 2) {
     if (!/^\d{2}\/\d{2}\/\d{4}$/.test(texto)) {
       return bot.sendMessage(chatId, "❗ Formato incorrecto. Usa DD/MM/AAAA");
@@ -68,7 +62,6 @@ bot.on("message", async (msg) => {
     );
   }
 
-  // Paso 3: confirmación final
   if (estado.paso === 3) {
     if (texto === "✅ Aceptar") {
       const { fechaInicio, fechaFin } = estado;
@@ -87,22 +80,20 @@ bot.on("message", async (msg) => {
         return refrescarTeclado(chatId);
       }
 
-      const dias = [];
       const cursor = new Date(inicio);
+      const dias = [];
       while (cursor <= fin) {
-        dias.push(cursor.toLocaleDateString("es-ES"));
+        dias.push(new Date(cursor));
         cursor.setDate(cursor.getDate() + 1);
       }
 
-      const valores = dias.map((fecha) => [nombre, fecha, "Sí"]);
-
       try {
-        await sheets.spreadsheets.values.append({
-          spreadsheetId: empleado.sheet_id,
-          range: "Vacaciones!A:C",
-          valueInputOption: "USER_ENTERED",
-          resource: { values: valores },
-        });
+        for (const fechaObj of dias) {
+          const fecha = fechaObj.toLocaleDateString("es-ES");
+          const hora = "-";
+          const mensaje = "☀️ Día de vacaciones";
+          await guardarEnSheet(empleado, fecha, hora, "Ausencia", mensaje);
+        }
 
         bot.sendMessage(
           chatId,
