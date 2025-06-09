@@ -42,6 +42,7 @@ async function guardarEnSheet(empleado, fecha, hora, tipo, detalle, horasExtras 
     Ubicación: [fecha, hora, "", "", "", detalle, "", "", "", "", "", "", ""],
     Adelanto: [fecha, hora, "", "", "", "", detalle, "", "", "", "", "", ""],
     Ausencia: [fecha, hora, "", "", "", "", "", detalle, "", "", "", "", ""],
+    Vacaciones: [fecha, hora, "", "", "", "", "", "", "", "", "", "", detalle],
     Resumen: [fecha, hora, "", "", "", "", "", "", "", "", "", "", detalle]
   }[tipo] || [fecha, hora, detalle, "", "", "", "", "", "", "", "", "", ""];
 
