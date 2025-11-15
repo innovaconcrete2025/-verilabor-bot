@@ -1,40 +1,62 @@
 const bot = require("../bot");
 const { EMPLEADOS } = require("../config");
 
-function handleUbicacion(msg, ahora, estadoUsuario) {
+/**
+ * Maneja la ubicación recibida para Entrada y Salida normales.
+ * La Salida urgente se gestiona aparte en index.js.
+ */
+async function handleUbicacion(msg, ahora, estadoUsuario) {
   const chatId = msg.chat.id;
   const userId = msg.from.id;
   const empleado = EMPLEADOS[userId];
 
-  // Si no es un empleado registrado o no estaba esperando ubicación, salir
-  if (!empleado || !estadoUsuario[userId]?.esperandoUbicacion) return;
+  // Si no es empleado conocido, ignoramos
+  if (!empleado) return;
 
-  const { tipo, fecha, hora } = estadoUsuario[userId];
+  const estado = estadoUsuario[userId];
 
-  // Guardar ubicación recibida
-  const lat = msg.location.latitude;
-  const lon = msg.location.longitude;
+  // Si no hay estado activo o no se espera ubicación, ignoramos
+  if (!estado || !estado.esperandoUbicacion) {
+    return;
+  }
 
-  estadoUsuario[userId] = {
-    ...estadoUsuario[userId],
-    ubicacion: { lat, lon },
-    esperandoUbicacion: false
-  };
+  // Guardar la ubicación en el estado del usuario
+  estadoUsuario[userId].ubicacion = msg.location;
+  estadoUsuario[userId].esperandoUbicacion = false;
 
-  return bot.sendMessage(
-    chatId,
-    `🕓 ¿Confirmas tu ${tipo.toLowerCase()} del día *${fecha}* a las *${hora}*?`,
-    {
-      parse_mode: "Markdown",
-      reply_markup: {
-        keyboard: [
-          [{ text: "✅ Aceptar" }, { text: "❌ Cancelar" }]
-        ],
-        resize_keyboard: true,
-        one_time_keyboard: false
-      }
+  // Mensaje de confirmación según el tipo
+  let textoConfirmacion = "";
+
+  if (estado.tipo === "Entrada") {
+    textoConfirmacion =
+      `Vas a registrar:\n\n` +
+      `🟢 *Entrada*\n` +
+      `📅 *Fecha:* ${estado.fecha}\n` +
+      `🕒 *Hora:* ${estado.hora}\n\n` +
+      `¿Confirmas el fichaje?`;
+  } else if (estado.tipo === "Salida") {
+    textoConfirmacion =
+      `Vas a registrar:\n\n` +
+      `🔴 *Salida*\n` +
+      `📅 *Fecha:* ${estado.fecha}\n` +
+      `🕒 *Hora:* ${estado.hora}\n\n` +
+      `¿Confirmas el fichaje?`;
+  } else {
+    // Si por algún motivo llega otro tipo, simplemente no hacemos nada especial
+    textoConfirmacion = `¿Confirmas la acción?`;
+  }
+
+  await bot.sendMessage(chatId, textoConfirmacion, {
+    parse_mode: "Markdown",
+    reply_markup: {
+      keyboard: [
+        [{ text: "✅ Aceptar" }],
+        [{ text: "❌ Cancelar" }]
+      ],
+      resize_keyboard: true,
+      one_time_keyboard: true
     }
-  );
+  });
 }
 
 module.exports = { handleUbicacion };
