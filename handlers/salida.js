@@ -1,6 +1,5 @@
 const bot = require("../bot");
 const { EMPLEADOS } = require("../config");
-const { guardarEnSheet } = require("../utils");
 const { horariosDelDia } = require("./definir_horario");
 
 function iniciarSalida(msg, ahora, estadoUsuario) {
@@ -8,14 +7,22 @@ function iniciarSalida(msg, ahora, estadoUsuario) {
   const userId = msg.from.id;
   const horario = horariosDelDia[userId];
 
-  const fechaHoy = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid" }).format(ahora);
+  const fechaHoy = new Intl.DateTimeFormat("es-ES", {
+    timeZone: "Europe/Madrid"
+  }).format(ahora);
 
   // ⛔ Bloquear si no ha definido horario o si el horario es de otro día
   if (!horario || !horario.datos || horario.fecha !== fechaHoy) {
-    return bot.sendMessage(chatId, "⛔ Debes definir tu *horario del día* antes de fichar la salida.");
+    return bot.sendMessage(
+      chatId,
+      "⛔ Debes definir tu *horario del día* antes de fichar la salida."
+    );
   }
 
-  const hora = ahora.toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour12: false });
+  const hora = ahora.toLocaleTimeString("es-ES", {
+    timeZone: "Europe/Madrid",
+    hour12: false
+  });
 
   estadoUsuario[userId] = {
     tipo: "Salida",
@@ -24,14 +31,18 @@ function iniciarSalida(msg, ahora, estadoUsuario) {
     esperandoUbicacion: true
   };
 
-  return bot.sendMessage(chatId, `📍 Por favor, envía tu ubicación para continuar con el fichaje de *Salida*`, {
-    parse_mode: "Markdown",
-    reply_markup: {
-      keyboard: [[{ text: "📍 Enviar ubicación", request_location: true }]],
-      resize_keyboard: true,
-      one_time_keyboard: true
+  return bot.sendMessage(
+    chatId,
+    `📍 Por favor, envía tu ubicación para continuar con el fichaje de *Salida*`,
+    {
+      parse_mode: "Markdown",
+      reply_markup: {
+        keyboard: [[{ text: "📍 Enviar ubicación", request_location: true }]],
+        resize_keyboard: true,
+        one_time_keyboard: true
+      }
     }
-  });
+  );
 }
 
 async function confirmarSalida(msg, estadoUsuario) {
@@ -51,7 +62,7 @@ async function confirmarSalida(msg, estadoUsuario) {
   const horarioDelDia = horariosDelDia[userId];
 
   const parseHora = (str) => {
-    const [h, m] = str.split(":" ).map(Number);
+    const [h, m] = str.split(":").map(Number);
     return h * 60 + m;
   };
 
@@ -60,7 +71,10 @@ async function confirmarSalida(msg, estadoUsuario) {
 
   // ⛔ Bloquear si intenta salir antes de la hora prevista
   if (minutosReales < minutosPrevistos) {
-    await bot.sendMessage(chatId, `⛔ No puedes registrar la salida antes de tu hora prevista: ${horarioDelDia.datos.salida}`);
+    await bot.sendMessage(
+      chatId,
+      `⛔ No puedes registrar la salida antes de tu hora prevista: ${horarioDelDia.datos.salida}`
+    );
     delete estadoUsuario[userId];
     return;
   }
@@ -75,7 +89,9 @@ async function confirmarSalida(msg, estadoUsuario) {
 
   const minutosNetos = minutosTrabajados - minutosDescanso;
 
-  const jornadaTeorica = parseHora(horarioDelDia.datos.salidaPrevista) - parseHora(horarioDelDia.datos.entradaPrevista);
+  const jornadaTeorica =
+    parseHora(horarioDelDia.datos.salidaPrevista) -
+    parseHora(horarioDelDia.datos.entradaPrevista);
   const diferencia = minutosNetos - jornadaTeorica;
 
   let extraHoras = 0;
@@ -84,9 +100,15 @@ async function confirmarSalida(msg, estadoUsuario) {
   if (diferencia > 0) {
     extraHoras = Math.floor(diferencia / 60);
     extraMin = diferencia % 60;
-    await bot.sendMessage(chatId, `🕐 Has trabajado ${extraHoras}h ${extraMin}min extra hoy.`);
+    await bot.sendMessage(
+      chatId,
+      `🕐 Has trabajado ${extraHoras}h ${extraMin}min extra hoy.`
+    );
   } else {
-    await bot.sendMessage(chatId, `✅ Jornada completada dentro del horario previsto.`);
+    await bot.sendMessage(
+      chatId,
+      `✅ Jornada completada dentro del horario previsto.`
+    );
   }
 
   const mapsLink = `https://maps.google.com/?q=${ubicacion.lat},${ubicacion.lon}`;
@@ -102,15 +124,12 @@ async function confirmarSalida(msg, estadoUsuario) {
 
   const mensaje =
     `🕓 *🔴 Salida registrada*\n\n` +
-    `👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n🌍 [Ver ubicación](${mapsLink})`;
+    `👷 *Empleado:* ${nombre}\n` +
+    `📅 *Fecha:* ${fecha}\n` +
+    `🕒 *Hora:* ${hora}\n` +
+    `🌍 [Ver ubicación](${mapsLink})`;
 
-  await guardarEnSheet(empleado, fecha, hora, "Salida", detalle, {
-    horasTrabajadas: `${Math.floor(minutosTrabajados / 60)}h ${minutosTrabajados % 60}min`,
-    descanso: `${minutosDescanso} min`,
-    netas: `${Math.floor(minutosNetos / 60)}h ${minutosNetos % 60}min`,
-    extras: `${extraHoras}h ${extraMin}min`
-  });
-
+  // Ya no guardamos en Google Sheets
   await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
 
   await bot.sendMessage(chatId, "✅ Salida registrada correctamente.", {
