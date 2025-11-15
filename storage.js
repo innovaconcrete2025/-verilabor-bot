@@ -1,7 +1,45 @@
 // storage.js
-// Pequeño almacén en memoria para los registros
+// Pequeño almacén en memoria + persistencia en disco (JSON)
 
-const registros = [];
+const fs = require("fs");
+const path = require("path");
+
+// Ruta al archivo de datos
+const DATA_DIR = path.join(__dirname, "data");
+const DATA_FILE = path.join(DATA_DIR, "registros.json");
+
+// Nos aseguramos de que el directorio exista
+try {
+  if (!fs.existsSync(DATA_DIR)) {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+  }
+} catch (err) {
+  console.error("Error creando directorio de datos:", err);
+}
+
+// Cargamos los registros desde disco (si existe el archivo)
+let registros = [];
+
+try {
+  if (fs.existsSync(DATA_FILE)) {
+    const contenido = fs.readFileSync(DATA_FILE, "utf8");
+    if (contenido.trim().length > 0) {
+      registros = JSON.parse(contenido);
+    }
+  }
+} catch (err) {
+  console.error("Error leyendo registros desde disco:", err);
+  registros = [];
+}
+
+// Guarda el array completo en disco (asincrónico para no bloquear)
+function guardarEnDisco() {
+  fs.writeFile(DATA_FILE, JSON.stringify(registros, null, 2), (err) => {
+    if (err) {
+      console.error("Error guardando registros en disco:", err);
+    }
+  });
+}
 
 /**
  * Añade un registro de actividad
@@ -19,6 +57,7 @@ function addRegistro(reg) {
     ...reg,
     ts: Date.now()
   });
+  guardarEnDisco();
 }
 
 /**
