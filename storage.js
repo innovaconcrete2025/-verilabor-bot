@@ -108,12 +108,3 @@ function getTotalRegistros() {
   return registros.length;
 }
 
-module.exports = {
-  addRegistro,
-  getRegistrosMes,
-  getRegistrosDia,
-  tieneEntradaEnFecha,
-  tieneSalidaEnFecha,
-  getTotalRegistros
-};
-
