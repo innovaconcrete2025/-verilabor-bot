@@ -10,15 +10,21 @@ async function handleResumenMensualManual(msg) {
   const mesActual = ahora.getMonth() + 1;
   const añoActual = ahora.getFullYear();
 
-  // Si ya se generó este mes manualmente, evitar repetirlo
+  // Evitar generar varias veces el mismo mes
   if (ultimoMesGenerado === `${mesActual}-${añoActual}`) {
-    return bot.sendMessage(chatId, "⚠️ Ya se ha generado el resumen mensual para este mes.");
+    return bot.sendMessage(
+      chatId,
+      "⚠️ Ya se ha generado el resumen mensual para este mes."
+    );
   }
 
-  // Verificar si estamos en los primeros días del mes (para permitir resumen del mes anterior)
+  // Solo primeros días del mes (por ejemplo, resumen del mes anterior)
   const diaActual = ahora.getDate();
   if (diaActual > 3) {
-    return bot.sendMessage(chatId, "⏳ El resumen mensual solo puede solicitarse al principio del mes.");
+    return bot.sendMessage(
+      chatId,
+      "⏳ El resumen mensual solo puede solicitarse a principios de mes."
+    );
   }
 
   await bot.sendMessage(chatId, "📊 Generando el resumen mensual...");
