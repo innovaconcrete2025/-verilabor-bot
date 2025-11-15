@@ -1,6 +1,7 @@
 const bot = require("../bot");
 const { EMPLEADOS } = require("../config");
 const { refrescarTeclado } = require("../utils");
+const { getRegistrosMes } = require("../storage");
 
 async function handleResumen(msg, estadoUsuario) {
   const userId = msg.from.id;
@@ -8,31 +9,78 @@ async function handleResumen(msg, estadoUsuario) {
   if (!empleado) return;
 
   const ahora = new Date();
+  const mesActual = ahora.getMonth() + 1;
+  const añoActual = ahora.getFullYear();
+
+  const registros = getRegistrosMes(userId, añoActual, mesActual);
+
+  let entradas = 0;
+  let salidas = 0;
+  let ausencias = 0;
+  let diasVacaciones = 0;
+  let adelantos = 0;
+  let totalAdelanto = 0;
+  let minutosNetosTotales = 0;
+  let minutosExtrasTotales = 0;
+
+  const diasTrabajadosSet = new Set();
+
+  for (const r of registros) {
+    switch (r.tipo) {
+      case "Entrada":
+        entradas++;
+        diasTrabajadosSet.add(r.fecha);
+        break;
+      case "Salida":
+        salidas++;
+        diasTrabajadosSet.add(r.fecha);
+        if (r.minutosNetos) minutosNetosTotales += r.minutosNetos;
+        if (r.minutosExtras) minutosExtrasTotales += r.minutosExtras;
+        break;
+      case "Ausencia":
+        ausencias++;
+        break;
+      case "Vacaciones":
+        diasVacaciones += r.diasVacaciones || 0;
+        break;
+      case "Adelanto":
+        adelantos++;
+        totalAdelanto += r.cantidad || 0;
+        break;
+      default:
+        break;
+    }
+  }
+
+  const horasNetas = Math.floor(minutosNetosTotales / 60);
+  const minutosNetos = minutosNetosTotales % 60;
+
+  const horasExtras = Math.floor(minutosExtrasTotales / 60);
+  const minutosExtras = minutosExtrasTotales % 60;
+
+  const resumenTexto =
+`📊 *Resumen actual*
+
+🗓️ Mes: ${String(mesActual).padStart(2, "0")}/${añoActual}
+
+🟢 Entradas: ${entradas}
+🔴 Salidas: ${salidas}
+📅 Días trabajados: ${diasTrabajadosSet.size}
+🚫 Ausencias: ${ausencias}
+☀️ Días de vacaciones: ${diasVacaciones}
+
+🕐 Horas trabajadas (netas): ${horasNetas}h ${minutosNetos}min
+🕐 Horas extra: ${horasExtras}h ${minutosExtras}min
+
+💰 Adelantos: ${adelantos}
+💶 Total adelantos: ${totalAdelanto.toFixed(2)} €`;
+
   const fecha = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid" }).format(ahora);
   const hora = ahora.toLocaleTimeString("es-ES", {
     timeZone: "Europe/Madrid",
     hour12: false
   });
 
-  // Como ya no usamos Google Sheets, dejamos un resumen informativo básico
-  const resumenTexto =
-`📊 *Resumen actual (modo sin Google Sheets)*
-
-De momento el resumen detallado de entradas, salidas, horas y adelantos
-está desactivado porque el sistema ya no utiliza Google Sheets.
-
-Puedes seguir usando con normalidad:
-• 🟢 Entrada
-• 🔴 Salida
-• 🔺 Salida urgente
-• 💰 Adelanto
-• 🚫 Avisar ausencia
-• 🗓️ Definir horario de hoy
-• 🏖️ Registrar vacaciones
-
-Si necesitas un informe detallado, consúltalo con el administrador.`;
-
-  // Mantenemos el flujo de confirmación
   estadoUsuario[userId] = {
     tipo: "Resumen",
     resumenTexto,
@@ -40,6 +88,7 @@ Si necesitas un informe detallado, consúltalo con el administrador.`;
     hora
   };
 
+  // 👉 Lo ve el empleado en su Telegram
   await bot.sendMessage(msg.chat.id, resumenTexto, {
     parse_mode: "Markdown",
     reply_markup: {
@@ -59,7 +108,7 @@ async function confirmarResumen(msg, estadoUsuario) {
   const { resumenTexto } = estadoUsuario[userId];
   const canalId = empleado.canal_id;
 
-  // Enviamos el mismo resumen (informativo) al canal
+  // 👉 Se envía también al canal
   await bot.sendMessage(canalId, resumenTexto, { parse_mode: "Markdown" });
 
   await bot.sendMessage(chatId, "✅ Resumen enviado al canal.", {
