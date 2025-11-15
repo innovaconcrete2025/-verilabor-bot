@@ -1,6 +1,7 @@
 const bot = require("../bot");
 const { EMPLEADOS } = require("../config");
 const { horariosDelDia } = require("./definir_horario");
+const { addRegistro } = require("../storage"); // 👈 nuevo
 
 
 function iniciarEntrada(msg, ahora, estadoUsuario) {
@@ -64,6 +65,13 @@ async function confirmarEntrada(msg, estadoUsuario) {
 
   await bot.sendMessage(chatId, "✅ Entrada registrada correctamente.", {
     reply_markup: { remove_keyboard: true }
+  });
+  // Guardar entrada en memoria
+  addRegistro({
+    userId,
+    tipo: "Entrada",
+    fecha,
+    hora
   });
 
   delete estadoUsuario[userId];
