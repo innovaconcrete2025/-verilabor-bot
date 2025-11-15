@@ -1,6 +1,7 @@
 const bot = require("../bot");
 const { EMPLEADOS } = require("../config");
 const { refrescarTeclado } = require("../utils");
+const { addRegistro } = require("../storage"); // 👈 nuevo
 
 
 function mostrarSolicitudAdelanto(chatId, userId, estadoUsuario) {
@@ -76,6 +77,14 @@ async function confirmarAdelanto(msg, estadoUsuario) {
   await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
   await bot.sendMessage(chatId, "✅ Adelanto registrado correctamente.", {
     reply_markup: { remove_keyboard: true }
+  });
+  // Guardar adelanto en memoria
+  addRegistro({
+    userId,
+    tipo: "Adelanto",
+    fecha,
+    hora,
+    cantidad
   });
 
   delete estadoUsuario[userId];
