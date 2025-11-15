@@ -4,6 +4,7 @@
 const bot = require("../bot");
 const { EMPLEADOS } = require("../config");
 const { refrescarTeclado } = require("../utils");
+const { addRegistro } = require("../storage"); // 👈 nuevo
 
 const estadosVacaciones = {};
 
