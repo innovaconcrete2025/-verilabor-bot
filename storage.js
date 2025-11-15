@@ -8,7 +8,7 @@ const registros = [];
  * userId: ID de Telegram del empleado
  * tipo: "Entrada" | "Salida" | "Adelanto" | "Ausencia" | "Vacaciones" | ...
  * fecha: "DD/MM/AAAA"
- * hora: "HH:mm" o "-"
+ * hora: "HH:mm" o "HH:mm:ss"
  * minutosNetos: minutos trabajados netos (para salida)
  * minutosExtras: minutos extra (para salida)
  * cantidad: para adelantos (€)
@@ -33,6 +33,13 @@ function getRegistrosMes(userId, año, mes) {
 }
 
 /**
+ * Devuelve los registros de un usuario en una fecha concreta (DD/MM/AAAA)
+ */
+function getRegistrosDia(userId, fecha) {
+  return registros.filter((r) => r.userId === userId && r.fecha === fecha);
+}
+
+/**
  * Comprueba si el usuario ya tiene una ENTRADA registrada en esa fecha (DD/MM/AAAA)
  */
 function tieneEntradaEnFecha(userId, fecha) {
@@ -53,6 +60,7 @@ function tieneSalidaEnFecha(userId, fecha) {
 module.exports = {
   addRegistro,
   getRegistrosMes,
+  getRegistrosDia,
   tieneEntradaEnFecha,
   tieneSalidaEnFecha
 };
