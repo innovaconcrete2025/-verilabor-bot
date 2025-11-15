@@ -4,7 +4,6 @@ function refrescarTeclado(chatId) {
   return bot.sendMessage(chatId, "✅ Menú actualizado", {
     reply_markup: {
       keyboard: [
-        [{ text: "🗓️ Definir horario de hoy" }],
         [{ text: "🟢 Entrada" }],
         [{ text: "🔴 Salida" }],
         [{ text: "🔺 Salida urgente" }],
