@@ -50,6 +50,21 @@ bot.on("message", async (msg) => {
   const nombre = empleado.nombre;
   const canalId = empleado.canal_id;
   const texto = msg.text?.trim();
+    // 👉 Comandos principales que NO deben interpretarse como una fecha
+  const COMANDOS_PRINCIPALES = [
+    "🟢 Entrada",
+    "🔴 Salida",
+    "🔺 Salida urgente",
+    "💰 Adelanto",
+    "🚫 Avisar ausencia",
+    "📊 Resumen",
+    "📅 Resumen mensual",
+    "❌ Cancelar",
+    "📋 Menú",
+    "/start",
+    "/menu",
+    "/ayuda"
+  ];
   
 
 if (texto === "📋 Menú") {
@@ -77,11 +92,13 @@ if (texto === "📋 Menú") {
   const fecha = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid" }).format(ahora);
   const hora = ahora.toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour12: false });
 
-    // 👉 Paso intermedio: elección de fecha para ausencia
+   // 👉 Paso intermedio: elección de fecha para ausencia
+  // Solo tratamos el texto como fecha si NO es un comando del menú
   if (
     estadoUsuario[userId]?.tipo === "Ausencia" &&
     estadoUsuario[userId]?.esperandoFecha &&
-    texto
+    texto &&
+    !COMANDOS_PRINCIPALES.includes(texto)
   ) {
     return procesarFechaAusencia(msg, texto, ahora, estadoUsuario);
   }
