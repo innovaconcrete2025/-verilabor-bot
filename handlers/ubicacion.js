@@ -42,7 +42,7 @@ async function handleUbicacion(msg, ahora, estadoUsuario) {
       `🕒 *Hora:* ${estado.hora}\n\n` +
       `¿Confirmas el fichaje?`;
   } else {
-    // Si por algún motivo llega otro tipo, simplemente no hacemos nada especial
+    // Fallback por si llegara otro tipo
     textoConfirmacion = `¿Confirmas la acción?`;
   }
 
