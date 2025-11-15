@@ -1,6 +1,6 @@
 const bot = require("../bot");
 const { EMPLEADOS } = require("../config");
-const { addRegistro } = require("../storage"); // seguimos usando el registro
+const { addRegistro, tieneSalidaEnFecha } = require("../storage"); // 👈 añadimos helper
 
 function iniciarSalida(msg, ahora, estadoUsuario) {
   const chatId = msg.chat.id;
@@ -15,7 +15,14 @@ function iniciarSalida(msg, ahora, estadoUsuario) {
     hour12: false
   });
 
-  // ✅ YA NO COMPROBAMOS NINGÚN HORARIO
+  // 👉 Bloquear si ya hay una salida registrada hoy
+  if (tieneSalidaEnFecha(userId, fechaHoy)) {
+    return bot.sendMessage(
+      chatId,
+      "⚠️ Ya has registrado una salida hoy. No puedes registrar otra."
+    );
+  }
+
   estadoUsuario[userId] = {
     tipo: "Salida",
     fecha: fechaHoy,
