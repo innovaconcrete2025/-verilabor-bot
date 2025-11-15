@@ -9,34 +9,34 @@ async function handleAyuda(msg) {
 Estas son las funciones disponibles:
 
 🟢 *Entrada*  
-Registra tu hora de entrada. Después debes enviar tu ubicación.
+Registra tu hora de entrada y te pedirá tu ubicación.
 
 🔴 *Salida*  
-Registra la hora de salida. También te pedirá tu ubicación.
+Registra tu hora de salida y solicitará la ubicación.
 
 🔺 *Salida urgente*  
-Permite registrar una salida antes de tiempo, indicando el motivo.
+Registra una salida antes de tiempo. Se pedirá ubicación y el motivo.
 
 💰 *Adelanto*  
-Solicita un adelanto indicando la cantidad exacta.
+Permite solicitar un adelanto indicando la cantidad exacta.
 
 🚫 *Avisar ausencia*  
 Registra que no trabajarás hoy.
 
 🏖️ *Registrar vacaciones*  
-Indica días de vacaciones.
+Permite indicar un rango de días de vacaciones.
 
 📊 *Resumen*  
-Muestra el resumen del mes en curso.
+Muestra el resumen del día actual: entradas, salidas, horas trabajadas y otros registros.
 
 📅 *Resumen mensual*  
-Disponible el día 1 del mes, genera el resumen del mes anterior.
+Disponible solo el día 1. Genera el resumen del mes anterior.
 
 📍 *Ubicación*  
 Se solicita automáticamente al fichar entrada, salida o salida urgente.
 
 🎛️ *Menú principal*  
-Escribe /start para ver el menú en cualquier momento.
+Usa /start o el botón 📋 Menú para ver las opciones.
 
 Si necesitas ayuda adicional, contacta con el administrador.`;
 
