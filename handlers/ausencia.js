@@ -1,6 +1,7 @@
 const bot = require("../bot");
 const { EMPLEADOS } = require("../config");
 const { refrescarTeclado } = require("../utils");
+const { addRegistro } = require("../storage"); // 👈 nuevo
 
 
 function handleAusencia(msg, ahora, estadoUsuario) {
@@ -45,6 +46,13 @@ async function confirmarAusencia(msg, estadoUsuario) {
   // 👇 Cierra el teclado
   await bot.sendMessage(chatId, "✅ Ausencia registrada correctamente.", {
     reply_markup: { remove_keyboard: true }
+  });
+  // Guardar ausencia en memoria
+  addRegistro({
+    userId,
+    tipo: "Ausencia",
+    fecha,
+    hora
   });
 
   delete estadoUsuario[userId];
