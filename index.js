@@ -20,6 +20,7 @@ const {
 
 const {
   handleAusencia,
+  procesarFechaAusencia,
   confirmarAusencia,
   cancelarAusencia
 } = require("./handlers/ausencia");
@@ -75,6 +76,16 @@ if (texto === "📋 Menú") {
   const ahora = new Date();
   const fecha = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid" }).format(ahora);
   const hora = ahora.toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour12: false });
+
+    // 👉 Paso intermedio: elección de fecha para ausencia
+  if (
+    estadoUsuario[userId]?.tipo === "Ausencia" &&
+    estadoUsuario[userId]?.esperandoFecha &&
+    texto
+  ) {
+    return procesarFechaAusencia(msg, texto, ahora, estadoUsuario);
+  }
+
 
   if (texto === "💰 Adelanto") {
     return mostrarSolicitudAdelanto(chatId, userId, estadoUsuario);
