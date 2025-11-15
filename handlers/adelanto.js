@@ -1,6 +1,6 @@
 const bot = require("../bot");
 const { EMPLEADOS } = require("../config");
-const { guardarEnSheet, refrescarTeclado } = require("../utils");
+const { refrescarTeclado } = require("../utils");
 
 
 function mostrarSolicitudAdelanto(chatId, userId, estadoUsuario) {
@@ -68,16 +68,16 @@ async function confirmarAdelanto(msg, estadoUsuario) {
     `🕒 Hora: ${hora}\n` +
     `💰 Importe: ${cantidad.toFixed(2)} €`;
 
-  const mensaje =
+    const mensaje =
     `💸 *He recibido un adelanto*\n\n` +
     `👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n💰 *Importe:* ${cantidad.toFixed(2)} €`;
 
-  await guardarEnSheet(empleado, fecha, hora, "Adelanto", detalle);
+  // Ya no guardamos en Google Sheets
   await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
   await bot.sendMessage(chatId, "✅ Adelanto registrado correctamente.", {
-  reply_markup: { remove_keyboard: true }
-});
-  
+    reply_markup: { remove_keyboard: true }
+  });
+
   delete estadoUsuario[userId];
 }
 
