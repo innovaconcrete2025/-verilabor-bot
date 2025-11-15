@@ -1,19 +1,10 @@
 const bot = require("../bot");
 const { EMPLEADOS } = require("../config");
-// const { horariosDelDia } = require("./definir_horario"); // ❌ Ya no hace falta
-const { addRegistro } = require("../storage"); // 👈 nuevo
+const { addRegistro } = require("../storage"); // 👈 seguimos usándolo
 
 function iniciarEntrada(msg, ahora, estadoUsuario) {
   const chatId = msg.chat.id;
   const userId = msg.from.id;
-
-  // ❌ Eliminado: ya no obligamos a definir horario antes de la entrada
-  // if (!horariosDelDia[userId] || !horariosDelDia[userId].completado) {
-  //   return bot.sendMessage(
-  //     chatId,
-  //     "⚠️ Debes definir tu horario del día antes de fichar entrada. Usa el botón 🗓️ del menú."
-  //   );
-  // }
 
   const fecha = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid" }).format(ahora);
   const hora = ahora.toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour12: false });
