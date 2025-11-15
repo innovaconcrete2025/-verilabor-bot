@@ -34,14 +34,13 @@ const {
 const { generarResumenMensual } = require("./handlers/resumen_mensual");
 const { handleAyuda } = require("./handlers/ayuda");
 const { refrescarTeclado } = require("./utils");
-const { iniciarDefinicionHorario } = require("./handlers/definir_horario");
+
 
 
 const estadoUsuario = {};
 
 bot.onText(/\/start/, handleStart);
 
-iniciarDefinicionHorario(bot);
 bot.on("message", async (msg) => {
   const chatId = msg.chat.id;
   const userId = msg.from.id;
@@ -56,7 +55,6 @@ if (texto === "📋 Menú") {
   return bot.sendMessage(chatId, "✅ Menú principal:", {
     reply_markup: {
       keyboard: [
-        [{ text: "🗓️ Definir horario de hoy" }],
         [{ text: "🟢 Entrada" }],
         [{ text: "🔴 Salida" }],
         [{ text: "🔺 Salida urgente" }],
