@@ -17,9 +17,6 @@ Registra la hora de salida. También te pedirá tu ubicación.
 🔺 *Salida urgente*  
 Permite registrar una salida antes de tiempo, indicando el motivo.
 
-🗓️ *Definir horario de hoy*  
-Registra tu hora prevista de entrada, salida y descanso.
-
 💰 *Adelanto*  
 Solicita un adelanto indicando la cantidad exacta.
 
