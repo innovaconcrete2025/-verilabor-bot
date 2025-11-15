@@ -3,7 +3,6 @@ const { EMPLEADOS } = require("../config");
 const { refrescarTeclado } = require("../utils");
 const { addRegistro } = require("../storage"); // 👈 nuevo
 
-
 function mostrarSolicitudAdelanto(chatId, userId, estadoUsuario) {
   estadoUsuario[userId] = {
     tipo: "Adelanto"
@@ -22,9 +21,11 @@ async function procesarAdelanto(msg, texto, ahora, estadoUsuario) {
 
   // Validación estricta del formato numérico
   if (!/^(\d+(?:[.,]\d{1,2})?)$/.test(texto.trim())) {
-    await bot.sendMessage(chatId, "⚠️ Solo puedes escribir el importe en números. Ejemplo: `150` o `30,50`", {
-      parse_mode: "Markdown"
-    });
+    await bot.sendMessage(
+      chatId,
+      "⚠️ Solo puedes escribir el importe en números. Ejemplo: `150` o `30,50`",
+      { parse_mode: "Markdown" }
+    );
 
     return bot.sendMessage(chatId, "💶 ¿Qué importe te han entregado?", {
       reply_markup: { force_reply: true }
@@ -32,8 +33,13 @@ async function procesarAdelanto(msg, texto, ahora, estadoUsuario) {
   }
 
   const cantidad = parseFloat(texto.replace(",", "."));
-  const fecha = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid" }).format(ahora);
-  const hora = ahora.toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour12: false });
+  const fecha = new Intl.DateTimeFormat("es-ES", {
+    timeZone: "Europe/Madrid"
+  }).format(ahora);
+  const hora = ahora.toLocaleTimeString("es-ES", {
+    timeZone: "Europe/Madrid",
+    hour12: false
+  });
 
   estadoUsuario[userId] = {
     ...estadoUsuario[userId],
@@ -42,14 +48,18 @@ async function procesarAdelanto(msg, texto, ahora, estadoUsuario) {
     hora
   };
 
-  return bot.sendMessage(chatId, `💰 ¿Confirmas el adelanto de *${cantidad.toFixed(2)} €*?\n📅 Fecha: ${fecha}\n🕒 Hora: ${hora}`, {
-    parse_mode: "Markdown",
-    reply_markup: {
-      keyboard: [[{ text: "✅ Aceptar" }, { text: "❌ Cancelar" }]],
-      resize_keyboard: true,
-      one_time_keyboard: false
+  return bot.sendMessage(
+    chatId,
+    `💰 ¿Confirmas el adelanto de *${cantidad.toFixed(2)} €*?\n📅 Fecha: ${fecha}\n🕒 Hora: ${hora}`,
+    {
+      parse_mode: "Markdown",
+      reply_markup: {
+        keyboard: [[{ text: "✅ Aceptar" }, { text: "❌ Cancelar" }]],
+        resize_keyboard: true,
+        one_time_keyboard: false
+      }
     }
-  });
+  );
 }
 
 async function confirmarAdelanto(msg, estadoUsuario) {
@@ -62,22 +72,21 @@ async function confirmarAdelanto(msg, estadoUsuario) {
   const nombre = empleado.nombre;
   const canalId = empleado.canal_id;
 
-  const detalle =
-    `💸 Adelanto solicitado\n` +
-    `👷 Empleado: ${nombre}\n` +
-    `📅 Fecha: ${fecha}\n` +
-    `🕒 Hora: ${hora}\n` +
-    `💰 Importe: ${cantidad.toFixed(2)} €`;
-
-    const mensaje =
+  const mensaje =
     `💸 *He recibido un adelanto*\n\n` +
-    `👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n💰 *Importe:* ${cantidad.toFixed(2)} €`;
+    `👷 *Empleado:* ${nombre}\n` +
+    `📅 *Fecha:* ${fecha}\n` +
+    `🕒 *Hora:* ${hora}\n` +
+    `💰 *Importe:* ${cantidad.toFixed(2)} €`;
 
-  // Ya no guardamos en Google Sheets
+  // Enviar al canal
   await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
+
+  // Confirmar al empleado y quitar teclado temporal
   await bot.sendMessage(chatId, "✅ Adelanto registrado correctamente.", {
     reply_markup: { remove_keyboard: true }
   });
+
   // Guardar adelanto en memoria
   addRegistro({
     userId,
@@ -87,14 +96,25 @@ async function confirmarAdelanto(msg, estadoUsuario) {
     cantidad
   });
 
+  // Limpiar estado
   delete estadoUsuario[userId];
+
+  // Volver a mostrar el menú principal
+  await refrescarTeclado(chatId);
 }
 
 async function cancelarAdelanto(msg, estadoUsuario) {
   const chatId = msg.chat.id;
   const userId = msg.from.id;
-  delete estadoUsuario[userId];
-  await bot.sendMessage(chatId, "❌ Adelanto cancelado.");
+
+  if (estadoUsuario[userId]?.tipo === "Adelanto") {
+    delete estadoUsuario[userId];
+  }
+
+  await bot.sendMessage(chatId, "❌ Adelanto cancelado.", {
+    reply_markup: { remove_keyboard: true }
+  });
+
   return refrescarTeclado(chatId);
 }
 
