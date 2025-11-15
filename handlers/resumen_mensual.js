@@ -1,5 +1,4 @@
 const bot = require("../bot");
-const sheets = require("../sheets");
 const { EMPLEADOS } = require("../config");
 
 function esFechaDelMes(fechaTexto, mes, año) {
