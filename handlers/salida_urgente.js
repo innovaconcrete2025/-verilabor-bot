@@ -1,6 +1,7 @@
 const bot = require("../bot");
 const { EMPLEADOS } = require("../config");
 const { refrescarTeclado } = require("../utils");
+const { addRegistro } = require("../storage"); // 👈 nuevo
 
 function iniciarSalidaUrgente(msg, ahora, estadoUsuario) {
   const chatId = msg.chat.id;
@@ -83,6 +84,13 @@ async function confirmarSalidaUrgente(msg, estadoUsuario) {
 
   await bot.sendMessage(chatId, "✅ Salida urgente registrada correctamente.", {
     reply_markup: { remove_keyboard: true }
+  });
+  // Guardar salida urgente en memoria (sin horas)
+  addRegistro({
+    userId,
+    tipo: "SalidaUrgente",
+    fecha,
+    hora
   });
 
   delete estadoUsuario[userId];
