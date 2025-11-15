@@ -1,6 +1,5 @@
 const bot = require("../bot");
 const { EMPLEADOS } = require("../config");
-const { guardarEnSheet } = require("../utils");
 const { horariosDelDia } = require("./definir_horario");
 
 
@@ -61,7 +60,6 @@ async function confirmarEntrada(msg, estadoUsuario) {
     `🕓 *🟢 Entrada registrada*\n\n` +
     `👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n🌍 [Ver ubicación](${mapsLink})`;
 
-  await guardarEnSheet(empleado, fecha, hora, "Entrada", detalle);
   await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
 
   await bot.sendMessage(chatId, "✅ Entrada registrada correctamente.", {
