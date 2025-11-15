@@ -1,13 +1,26 @@
 const bot = require("../bot");
 const { EMPLEADOS } = require("../config");
-const { addRegistro } = require("../storage"); // 👈 seguimos usándolo
+const { addRegistro, tieneEntradaEnFecha } = require("../storage"); // 👈 añadimos helper
 
 function iniciarEntrada(msg, ahora, estadoUsuario) {
   const chatId = msg.chat.id;
   const userId = msg.from.id;
 
-  const fecha = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid" }).format(ahora);
-  const hora = ahora.toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour12: false });
+  const fecha = new Intl.DateTimeFormat("es-ES", {
+    timeZone: "Europe/Madrid"
+  }).format(ahora);
+  const hora = ahora.toLocaleTimeString("es-ES", {
+    timeZone: "Europe/Madrid",
+    hour12: false
+  });
+
+  // 👉 Bloquear si ya hay una entrada registrada hoy
+  if (tieneEntradaEnFecha(userId, fecha)) {
+    return bot.sendMessage(
+      chatId,
+      "⚠️ Ya has registrado una entrada hoy. No puedes registrar otra."
+    );
+  }
 
   estadoUsuario[userId] = {
     tipo: "Entrada",
