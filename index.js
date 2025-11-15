@@ -1,6 +1,5 @@
 // index.js para Background Worker en Render con long polling (NO Webhook)
 const bot = require("./bot");
-const sheets = require("./sheets");
 const { EMPLEADOS } = require("./config");
 const { handleStart } = require("./handlers/start");
 const { iniciarEntrada, confirmarEntrada } = require("./handlers/entrada");
@@ -34,7 +33,7 @@ const {
 } = require("./handlers/resumen");
 const { generarResumenMensual } = require("./handlers/resumen_mensual");
 const { handleAyuda } = require("./handlers/ayuda");
-const { refrescarTeclado, guardarEnSheet } = require("./utils");
+const { refrescarTeclado } = require("./utils");
 const { iniciarDefinicionHorario } = require("./handlers/definir_horario");
 
 
