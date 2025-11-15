@@ -1,5 +1,4 @@
 const bot = require("../bot");
-const sheets = require("../sheets");
 const { EMPLEADOS } = require("../config");
 const { refrescarTeclado } = require("../utils");
 
@@ -124,15 +123,6 @@ function iniciarDefinicionHorario(bot) {
   salidaPrevista: estado.salida,
   descanso: `${estado.descanso}min`
 };
-
-      await sheets.spreadsheets.values.append({
-        spreadsheetId: empleado.sheet_id,
-        range: "HorarioDiario!A1:E1",
-        valueInputOption: "USER_ENTERED",
-        requestBody: {
-          values: [[fecha, estado.entrada, estado.salida, estado.descanso, estado.totalHoras]]
-        }
-      });
 
       await bot.sendMessage(chatId, "⚠️ *Atención:* ahora debes pulsar el comando *🟢 Entrada* para completar tu fichaje de hoy.", {
         parse_mode: "Markdown"
