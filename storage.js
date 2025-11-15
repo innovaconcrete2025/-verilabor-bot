@@ -32,7 +32,27 @@ function getRegistrosMes(userId, año, mes) {
   });
 }
 
+/**
+ * Comprueba si el usuario ya tiene una ENTRADA registrada en esa fecha (DD/MM/AAAA)
+ */
+function tieneEntradaEnFecha(userId, fecha) {
+  return registros.some(
+    (r) => r.userId === userId && r.tipo === "Entrada" && r.fecha === fecha
+  );
+}
+
+/**
+ * Comprueba si el usuario ya tiene una SALIDA registrada en esa fecha (DD/MM/AAAA)
+ */
+function tieneSalidaEnFecha(userId, fecha) {
+  return registros.some(
+    (r) => r.userId === userId && r.tipo === "Salida" && r.fecha === fecha
+  );
+}
+
 module.exports = {
   addRegistro,
-  getRegistrosMes
+  getRegistrosMes,
+  tieneEntradaEnFecha,
+  tieneSalidaEnFecha
 };
