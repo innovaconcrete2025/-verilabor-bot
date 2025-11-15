@@ -189,23 +189,34 @@ bot.onText(/📊 Resumen/, (msg) => {
   const ahora = new Date();
   return handleResumen(msg, estadoUsuario);
 });
-
-bot.on("location", (msg) => {
+bot.on("location", async (msg) => {
   const ahora = new Date();
   const userId = msg.from.id;
 
-  // 👉 Si es salida urgente, guarda ubicación y pide el motivo
-  if (estadoUsuario[userId]?.tipo === "SalidaUrgente" && estadoUsuario[userId]?.esperandoUbicacion) {
-    estadoUsuario[userId].ubicacion = msg.location;
-    estadoUsuario[userId].esperandoUbicacion = false;
-    estadoUsuario[userId].esperandoMotivo = true;
+  try {
+    // 👉 Si es salida urgente, guarda ubicación y pide el motivo
+    if (
+      estadoUsuario[userId]?.tipo === "SalidaUrgente" &&
+      estadoUsuario[userId]?.esperandoUbicacion
+    ) {
+      estadoUsuario[userId].ubicacion = msg.location;
+      estadoUsuario[userId].esperandoUbicacion = false;
+      estadoUsuario[userId].esperandoMotivo = true;
 
-    return bot.sendMessage(msg.chat.id, "📝 Escribe el motivo de la salida urgente:");
+      return bot.sendMessage(msg.chat.id, "📝 Escribe el motivo de la salida urgente:");
+    }
+
+    // 👉 Si no, procesa ubicación como siempre (entrada o salida normales)
+    await handleUbicacion(msg, ahora, estadoUsuario);
+  } catch (err) {
+    console.error("Error procesando ubicación:", err);
+    await bot.sendMessage(
+      msg.chat.id,
+      "⚠️ Ha ocurrido un error al procesar tu ubicación. Intenta de nuevo."
+    );
   }
-
-  // 👉 Si no, procesa ubicación como siempre (entrada o salida normales)
-  handleUbicacion(msg, ahora, estadoUsuario);
 });
+
 
 
 bot.onText(/\/ayuda/, handleAyuda);
