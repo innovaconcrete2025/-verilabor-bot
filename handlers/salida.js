@@ -1,6 +1,6 @@
 const bot = require("../bot");
 const { EMPLEADOS } = require("../config");
-const { addRegistro, tieneSalidaEnFecha } = require("../storage"); // 👈 añadimos helper
+const { addRegistro, tieneSalidaEnFecha, tieneEntradaEnFecha } = require("../storage"); // 👈 añadimos helpers
 
 function iniciarSalida(msg, ahora, estadoUsuario) {
   const chatId = msg.chat.id;
@@ -15,7 +15,15 @@ function iniciarSalida(msg, ahora, estadoUsuario) {
     hour12: false
   });
 
-  // 👉 Bloquear si ya hay una salida registrada hoy
+  // 👉 1) No permitir salida si no hay entrada hoy
+  if (!tieneEntradaEnFecha(userId, fechaHoy)) {
+    return bot.sendMessage(
+      chatId,
+      "⚠️ No puedes fichar salida sin haber registrado una entrada hoy."
+    );
+  }
+
+  // 👉 2) No permitir más de una salida al día
   if (tieneSalidaEnFecha(userId, fechaHoy)) {
     return bot.sendMessage(
       chatId,
