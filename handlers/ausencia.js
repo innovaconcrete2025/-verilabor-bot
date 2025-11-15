@@ -1,6 +1,5 @@
 const bot = require("../bot");
 const { EMPLEADOS } = require("../config");
-const { guardarEnSheet } = require("../utils");
 const { refrescarTeclado } = require("../utils");
 
 
@@ -41,7 +40,6 @@ async function confirmarAusencia(msg, estadoUsuario) {
 
   const mensaje = `🚫 *Aviso de ausencia*\n\n👷 *Empleado:* ${nombre}\n📅 *Fecha:* ${fecha}\n🕒 *Hora:* ${hora}\n📌 Ha notificado que no trabajará hoy.`;
 
-  await guardarEnSheet(empleado, fecha, hora, "Ausencia", mensaje);
   await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
 
   // 👇 Cierra el teclado
