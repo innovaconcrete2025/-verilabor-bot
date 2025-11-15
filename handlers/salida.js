@@ -1,6 +1,8 @@
 const bot = require("../bot");
 const { EMPLEADOS } = require("../config");
 const { horariosDelDia } = require("./definir_horario");
+const { addRegistro } = require("../storage"); // 👈 nuevo
+
 
 function iniciarSalida(msg, ahora, estadoUsuario) {
   const chatId = msg.chat.id;
@@ -110,6 +112,18 @@ async function confirmarSalida(msg, estadoUsuario) {
       `✅ Jornada completada dentro del horario previsto.`
     );
   }
+    // Guardar salida en memoria (neto + extras)
+  const minutosExtras = Math.max(diferencia, 0); // diferencia ya está en minutos
+
+  addRegistro({
+    userId,
+    tipo: "Salida",
+    fecha,
+    hora,
+    minutosNetos,
+    minutosExtras
+  });
+
 
   const mapsLink = `https://maps.google.com/?q=${ubicacion.lat},${ubicacion.lon}`;
   const nombre = empleado.nombre;
