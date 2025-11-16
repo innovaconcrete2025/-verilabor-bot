@@ -18,6 +18,53 @@ function combinarFechaHoraES(fechaES, horaStr) {
 }
 
 /**
+ * Formatea un registro para el "historial de hoy"
+ */
+function formatearRegistroDia(registro) {
+  const hora = registro.hora || "--:--";
+  const tipo = (registro.tipo || "").toString().toLowerCase();
+
+  if (tipo === "entrada") {
+    return `🟢 Entrada — ${hora}`;
+  }
+
+  if (tipo === "salida") {
+    return `🔴 Salida — ${hora}`;
+  }
+
+  if (
+    tipo === "salida urgente" ||
+    tipo === "salida_urgente" ||
+    tipo === "salidaurgente" ||
+    tipo.includes("urgente")
+  ) {
+    const motivo = registro.motivo || "Sin motivo especificado";
+    return `🔺 Salida urgente — ${hora}\n   Motivo: ${motivo}`;
+  }
+
+  if (tipo === "adelanto") {
+    const importe = registro.importe ?? registro.cantidad ?? "Importe no especificado";
+    return `💰 Adelanto — ${hora}\n   Importe: ${importe} €`;
+  }
+
+  if (tipo === "ausencia") {
+    const detalle = registro.detalle || registro.motivo || "Día completo";
+    return `🚫 Ausencia — ${detalle}`;
+  }
+
+  if (tipo === "vacaciones") {
+    const desde = registro.fechaInicio || registro.desde || registro.fecha || "";
+    const hasta = registro.fechaFin || registro.hasta || "";
+    if (desde && hasta) {
+      return `🏖️ Vacaciones — del ${desde} al ${hasta}`;
+    }
+    return `🏖️ Vacaciones`;
+  }
+
+  return `📌 ${registro.tipo || "Registro"} — ${hora}`;
+}
+
+/**
  * ==========================
  *  INICIAR SALIDA
  * ==========================
@@ -149,13 +196,35 @@ async function confirmarSalida(msg, estadoUsuario) {
     reply_markup: { remove_keyboard: true }
   });
 
-  // Guardar registro
+  // Guardar registro de salida
   addRegistro({
     userId,
     tipo: "Salida",
     fecha,
     hora
   });
+
+  // 🔁 Volvemos a cargar registros para generar el historial del día
+  const registrosActualizados = cargarRegistros();
+  const registrosHoy = registrosActualizados
+    .filter((r) => r.userId === userId && r.fecha === fecha)
+    .sort((a, b) => {
+      const hA = (a.hora || "").toString();
+      const hB = (b.hora || "").toString();
+      return hA.localeCompare(hB);
+    });
+
+  if (registrosHoy.length > 0) {
+    const lineas = registrosHoy.map(formatearRegistroDia);
+
+    const textoHistorial =
+      `📅 *Historial de hoy*\n` +
+      `👷 Empleado: *${empleado.nombre}*\n` +
+      `📆 Fecha: *${fecha}*\n\n` +
+      lineas.join("\n\n");
+
+    await bot.sendMessage(chatId, textoHistorial, { parse_mode: "Markdown" });
+  }
 
   delete estadoUsuario[userId];
 }
