@@ -106,4 +106,27 @@ module.exports = {
   cargarRegistros,
   guardarRegistros,
   formatearDuracion
+  limpiarEstadosAntiguos
 };
+/**
+ * Limpia estados huérfanos (muy antiguos) para evitar que se queden bloqueados.
+ * @param {Object} estados - Objeto de estados por userId
+ * @param {number} maxAntigMs - Antigüedad máxima permitida (en ms)
+ */
+function limpiarEstadosAntiguos(estados, maxAntigMs = 15 * 60 * 1000) {
+  const ahora = Date.now();
+  let borrados = 0;
+
+  for (const [userId, estado] of Object.entries(estados)) {
+    const updatedAt = estado.updatedAt || 0;
+
+    if (ahora - updatedAt > maxAntigMs) {
+      delete estados[userId];
+      borrados++;
+    }
+  }
+
+  if (borrados > 0) {
+    console.log(`🧹 Estados huérfanos limpiados: ${borrados}`);
+  }
+}
