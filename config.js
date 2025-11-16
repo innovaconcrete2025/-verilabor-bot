@@ -20,6 +20,13 @@ const EMPLEADOS = {
   }
 };
 
+ // 👇 Añadir aquí cuando tengas el userId de Gerson:
+  GERSON_USER_ID: {
+    nombre: "Gerson",
+    canal_id: "-1003423184619"
+  }
+}
+
 module.exports = {
   TELEGRAM_TOKEN,
   EMPLEADOS
