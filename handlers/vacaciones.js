@@ -3,18 +3,28 @@
 
 const bot = require("../bot");
 const { EMPLEADOS } = require("../config");
-const { refrescarTeclado } = require("../utils");
-const { addRegistro } = require("../storage"); // 👈 nuevo
+const { refrescarTeclado, limpiarEstadosAntiguos } = require("../utils");
+const { addRegistro } = require("../storage");
 
+// Estado específico para el flujo de vacaciones
 const estadosVacaciones = {};
 
-// Iniciar flujo
+// 🧹 Limpieza periódica de estados huérfanos de vacaciones
+// (mismo criterio que estadoUsuario: 15 min de inactividad, revisión cada 5 min)
+setInterval(() => {
+  limpiarEstadosAntiguos(estadosVacaciones, 15 * 60 * 1000);
+}, 5 * 60 * 1000);
+
+// 👉 Iniciar flujo de vacaciones
 bot.onText(/^🏖️ Registrar vacaciones$/, (msg) => {
   const userId = msg.from.id;
   const empleado = EMPLEADOS[userId];
   if (!empleado || msg.from.is_bot) return;
 
-  estadosVacaciones[userId] = { paso: 1 };
+  estadosVacaciones[userId] = {
+    paso: 1,
+    updatedAt: Date.now()
+  };
 
   bot.sendMessage(
     msg.chat.id,
@@ -22,7 +32,7 @@ bot.onText(/^🏖️ Registrar vacaciones$/, (msg) => {
   );
 });
 
-// Manejo del flujo
+// 👉 Manejo del flujo de vacaciones
 bot.on("message", async (msg) => {
   const userId = msg.from.id;
   const estado = estadosVacaciones[userId];
@@ -30,6 +40,11 @@ bot.on("message", async (msg) => {
 
   const chatId = msg.chat.id;
   const empleado = EMPLEADOS[userId];
+  if (!empleado) {
+    delete estadosVacaciones[userId];
+    return;
+  }
+
   const canalId = empleado.canal_id;
   const nombre = empleado.nombre;
   const texto = (msg.text || "").trim();
@@ -42,6 +57,7 @@ bot.on("message", async (msg) => {
 
     estado.fechaInicio = texto;
     estado.paso = 2;
+    estado.updatedAt = Date.now(); // 👈 actualizamos último movimiento
 
     return bot.sendMessage(
       chatId,
@@ -57,6 +73,7 @@ bot.on("message", async (msg) => {
 
     estado.fechaFin = texto;
     estado.paso = 3;
+    estado.updatedAt = Date.now(); // 👈 seguimos manteniendo vivo el estado
 
     return bot.sendMessage(
       chatId,
@@ -76,7 +93,9 @@ bot.on("message", async (msg) => {
     const { fechaInicio, fechaFin } = estado;
 
     if (texto === "❌ Cancelar") {
-      bot.sendMessage(chatId, "❌ Registro de vacaciones cancelado.");
+      bot.sendMessage(chatId, "❌ Registro de vacaciones cancelado.", {
+        reply_markup: { remove_keyboard: true }
+      });
       delete estadosVacaciones[userId];
       return refrescarTeclado(chatId);
     }
@@ -89,12 +108,17 @@ bot.on("message", async (msg) => {
       const fin = new Date(af, mf - 1, df);
 
       if (fin < inicio) {
-        bot.sendMessage(chatId, "❗ La fecha final no puede ser anterior a la inicial. Intenta de nuevo.");
+        bot.sendMessage(
+          chatId,
+          "❗ La fecha final no puede ser anterior a la inicial. Intenta de nuevo.",
+          { reply_markup: { remove_keyboard: true } }
+        );
         delete estadosVacaciones[userId];
         return refrescarTeclado(chatId);
       }
 
-      const dias = Math.floor((fin - inicio) / (1000 * 60 * 60 * 24)) + 1;
+      const msPorDia = 1000 * 60 * 60 * 24;
+      const dias = Math.floor((fin - inicio) / msPorDia) + 1;
 
       const mensajeCanal =
         `📢 *Registro de vacaciones*\n\n` +
@@ -106,8 +130,33 @@ bot.on("message", async (msg) => {
       const mensajeUsuario =
         `✅ Vacaciones registradas del ${fechaInicio} al ${fechaFin} (${dias} días).`;
 
-      bot.sendMessage(chatId, mensajeUsuario);
-      bot.sendMessage(canalId, mensajeCanal, { parse_mode: "Markdown" });
+      // Enviar confirmaciones
+      await bot.sendMessage(chatId, mensajeUsuario, {
+        reply_markup: { remove_keyboard: true }
+      });
+      await bot.sendMessage(canalId, mensajeCanal, { parse_mode: "Markdown" });
+
+      // 💾 Registrar en registros.json UN REGISTRO POR CADA DÍA DE VACACIONES
+      // para que aparezca en resumen diario y mensual
+      const opcionesFecha = {
+        timeZone: "Europe/Madrid"
+      };
+
+      const fechaFormateador = new Intl.DateTimeFormat("es-ES", opcionesFecha);
+
+      for (
+        let d = new Date(inicio.getTime());
+        d <= fin;
+        d = new Date(d.getTime() + msPorDia)
+      ) {
+        const fechaDia = fechaFormateador.format(d); // "DD/MM/AAAA"
+
+        addRegistro({
+          userId,
+          tipo: "Vacaciones",
+          fecha: fechaDia
+        });
+      }
 
       delete estadosVacaciones[userId];
       return refrescarTeclado(chatId);
