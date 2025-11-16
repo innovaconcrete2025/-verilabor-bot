@@ -1,120 +1,144 @@
 const bot = require("../bot");
 const { EMPLEADOS } = require("../config");
+const { cargarRegistros } = require("../utils");
 
-function esFechaDelMes(fechaTexto, mes, año) {
+/**
+ * Convierte "DD/MM/AAAA" → Date (sin hora)
+ */
+function parseFechaDDMMYYYY(fechaTexto) {
+  if (!fechaTexto) return null;
   const partes = fechaTexto.split("/");
-  if (partes.length !== 3) return false;
-  const [dia, mesF, añoF] = partes.map(Number);
-  if (!dia || !mesF || !añoF) return false;
+  if (partes.length !== 3) return null;
+  const [diaStr, mesStr, anioStr] = partes;
+  const dia = Number(diaStr);
+  const mes = Number(mesStr);
+  const anio = Number(anioStr);
+  if (!dia || !mes || !anio) return null;
 
-  const fecha = new Date(añoF, mesF - 1, dia);
-  return (
-    fecha instanceof Date &&
-    !isNaN(fecha) &&
-    fecha.getMonth() + 1 === mes &&
-    fecha.getFullYear() === año
-  );
+  const fecha = new Date(anio, mes - 1, dia);
+  if (
+    fecha.getFullYear() !== anio ||
+    fecha.getMonth() !== mes - 1 ||
+    fecha.getDate() !== dia
+  ) {
+    return null;
+  }
+
+  return fecha;
 }
 
+/**
+ * Pasa "HH:MM" → minutos totales
+ */
+function parseHoraToMinutos(horaStr) {
+  if (!horaStr) return null;
+  const partes = horaStr.split(":").map(Number);
+  if (partes.length < 2) return null;
+  const [h, m] = partes;
+  if (isNaN(h) || isNaN(m)) return null;
+  return h * 60 + m;
+}
+
+/**
+ * Pasa minutos totales → "Xh Ymin"
+ */
 function convertirMinutosAHoras(mins) {
+  if (!mins || isNaN(mins) || mins <= 0) return "0h 0min";
   const h = Math.floor(mins / 60);
   const m = mins % 60;
   return `${h}h ${m}min`;
 }
 
-async function generarResumenMensual() {
+/**
+ * Devuelve {mes, año, etiqueta} del MES ANTERIOR al momento actual
+ */
+function obtenerMesAnteriorInfo() {
   const ahora = new Date();
-  const mesActual = ahora.getMonth() + 1;
-  const añoActual = ahora.getFullYear();
-  const fecha = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid" }).format(ahora);
-  const hora = ahora.toLocaleTimeString("es-ES", { timeZone: "Europe/Madrid", hour12: false });
+  let mes = ahora.getMonth(); // 0-11 → mes actual
+  let año = ahora.getFullYear();
 
-  for (const userId in EMPLEADOS) {
-    const { nombre, sheet_id, canal_id } = EMPLEADOS[userId];
-
-    const res = await sheets.spreadsheets.values.get({
-      spreadsheetId: sheet_id,
-      range: "A:N"
-    });
-
-    const filas = res.data.values || [];
-
-    let entradas = 0;
-    let salidas = 0;
-    let adelantos = 0;
-    let totalAdelanto = 0;
-    let detalleAdelantos = [];
-    let ausencias = 0;
-    let vacaciones = 0;
-    let diasTrabajados = new Set();
-    let horasTrabajadasTotales = 0;
-    let horasExtrasTotales = 0;
-
-    for (let i = 2; i < filas.length; i++) {
-      const fila = filas[i];
-      const [fechaF, , entrada, salida, , ubicacion, adelanto, ausencia] = fila;
-
-      if (!esFechaDelMes(fechaF, mesActual, añoActual)) continue;
-      const fechaKey = fechaF;
-
-      if (entrada) entradas++, diasTrabajados.add(fechaKey);
-      if (salida) salidas++, diasTrabajados.add(fechaKey);
-      if (ausencia?.includes("🚫")) ausencias++;
-
-      const adelantoTexto = fila[6];
-      if (adelantoTexto) {
-        const match = adelantoTexto.match(/💰 Importe:\s*([\d.,]+)/);
-        if (match && match[1]) {
-          const cantidad = parseFloat(match[1].replace(",", "."));
-          if (!isNaN(cantidad)) {
-            adelantos++;
-            totalAdelanto += cantidad;
-            detalleAdelantos.push(`- ${fechaKey} → ${cantidad.toFixed(2)} €`);
-          }
-        }
-      }
-
-      const horasTrabajadas = fila[8]; // columna I
-      const horasExtras = fila[11];    // columna L
-      const vacacionesTexto = fila[12]; // columna M
-
-      if (vacacionesTexto?.includes("☀️")) vacaciones++;
-
-      if (horasTrabajadas) {
-        const match = horasTrabajadas.match(/(\d+)h\s+(\d+)min/);
-        if (match) {
-          const h = parseInt(match[1]);
-          const m = parseInt(match[2]);
-          horasTrabajadasTotales += h * 60 + m;
-        }
-      }
-
-      if (horasExtras) {
-        const match = horasExtras.match(/(\d+)h\s+(\d+)min/);
-        if (match) {
-          const h = parseInt(match[1]);
-          const m = parseInt(match[2]);
-          horasExtrasTotales += h * 60 + m;
-        }
-      }
-    }
-
-    const resumenTexto =
-      `📊 *Resumen mensual*\n\n👷 Empleado: ${nombre}\n\n✅ Entradas: ${entradas}\n🔚 Salidas: ${salidas}\n📅 Días trabajados: ${diasTrabajados.size}\n🕐 Horas trabajadas: ${convertirMinutosAHoras(horasTrabajadasTotales)}\n🕐 Horas extra: ${convertirMinutosAHoras(horasExtrasTotales)}\n☀️ Vacaciones: ${vacaciones}\n🚫 Ausencias: ${ausencias}\n💰 Adelantos:\n${detalleAdelantos.join("\n") || "-"}\n💶 Total: ${totalAdelanto.toFixed(2)} €`;
-
-    // Enviar al canal
-    await bot.sendMessage(canal_id, resumenTexto, { parse_mode: "Markdown" });
-
-    // Guardar en Sheets (columna resumen, que es N)
-    await sheets.spreadsheets.values.append({
-      spreadsheetId: sheet_id,
-      range: "A1:N1",
-      valueInputOption: "USER_ENTERED",
-      requestBody: {
-        values: [[fecha, hora, "", "", "", "", "", "", "", "", "", "", "", resumenTexto]]
-      }
-    });
+  // Mes anterior
+  mes = mes - 1;
+  if (mes < 0) {
+    mes = 11;
+    año = año - 1;
   }
+
+  // Para la etiqueta legible
+  const fechaEtiqueta = new Date(año, mes, 1);
+  const etiqueta = new Intl.DateTimeFormat("es-ES", {
+    month: "long",
+    year: "numeric"
+  }).format(fechaEtiqueta); // ej: "octubre de 2025"
+
+  return { mes: mes + 1, año, etiqueta }; // mes 1-12
 }
 
-module.exports = { generarResumenMensual };
+/**
+ * Genera y envía el resumen mensual (JSON, sin Sheets)
+ */
+async function generarResumenMensual() {
+  const { mes, año, etiqueta } = obtenerMesAnteriorInfo();
+  const ahora = new Date();
+  const fechaEjecucion = new Intl.DateTimeFormat("es-ES", {
+    timeZone: "Europe/Madrid"
+  }).format(ahora);
+  const horaEjecucion = ahora.toLocaleTimeString("es-ES", {
+    timeZone: "Europe/Madrid",
+    hour12: false
+  });
+
+  const todosRegistros = cargarRegistros();
+
+  for (const userIdStr in EMPLEADOS) {
+    const userId = Number(userIdStr);
+    const { nombre, canal_id } = EMPLEADOS[userIdStr];
+
+    const registrosUsuario = todosRegistros.filter((r) => r.userId == userId);
+
+    // Filtrar SOLO registros del mes anterior (basado en campo fecha "DD/MM/AAAA")
+    const registrosMes = registrosUsuario.filter((r) => {
+      const fecha = parseFechaDDMMYYYY(r.fecha);
+      if (!fecha) return false;
+      return (
+        fecha.getMonth() + 1 === mes &&
+        fecha.getFullYear() === año
+      );
+    });
+
+    if (!registrosMes.length) {
+      // Si no hay registros, enviamos aviso suave y seguimos con el siguiente empleado
+      await bot.sendMessage(
+        canal_id,
+        `📊 *Resumen mensual (${etiqueta})*\n\n👷 Empleado: *${nombre}*\n\nNo hay registros en este mes.`,
+        { parse_mode: "Markdown" }
+      );
+      continue;
+    }
+
+    // Acumuladores
+    let entradas = 0;
+    let salidas = 0;
+    let ausencias = 0;
+    let vacaciones = 0;
+    let minutosTrabajadosTotales = 0;
+    let minutosExtrasTotales = 0; // por ahora 0, hasta que definamos horas extra
+    let diasTrabajadosSet = new Set();
+
+    let adelantos = 0;
+    let totalAdelantos = 0;
+    const detalleAdelantos = [];
+
+    // Agrupar por día para calcular horas trabajadas
+    const registrosPorDia = {};
+
+    for (const reg of registrosMes) {
+      const fechaTexto = reg.fecha;
+      if (!registrosPorDia[fechaTexto]) {
+        registrosPorDia[fechaTexto] = [];
+      }
+      registrosPorDia[fechaTexto].push(reg);
+    }
+
+    // Procesar cada día
+    for (const fe
