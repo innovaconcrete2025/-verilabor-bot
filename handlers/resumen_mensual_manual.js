@@ -1,37 +1,46 @@
 const bot = require("../bot");
 const { generarResumenMensual } = require("./resumen_mensual");
 
+// Evitar que un empleado o administrador ejecute dos veces el mismo mes manualmente
 let ultimoMesGenerado = null;
 
 async function handleResumenMensualManual(msg) {
-  const ahora = new Date();
   const chatId = msg.chat.id;
+  const ahora = new Date();
 
+  // Mes y año actuales (para evitar doble generación)
   const mesActual = ahora.getMonth() + 1;
   const añoActual = ahora.getFullYear();
 
-  // Evitar generar varias veces el mismo mes
-  if (ultimoMesGenerado === `${mesActual}-${añoActual}`) {
+  // Comprobación para evitar generar el mismo mes dos veces
+  const claveMes = `${mesActual}-${añoActual}`;
+
+  if (ultimoMesGenerado === claveMes) {
     return bot.sendMessage(
       chatId,
-      "⚠️ Ya se ha generado el resumen mensual para este mes."
+      "⚠️ Ya has generado el resumen mensual manualmente este mes."
     );
   }
 
-  // Solo primeros días del mes (por ejemplo, resumen del mes anterior)
-  const diaActual = ahora.getDate();
-  if (diaActual > 3) {
+  // Recomendación: solo ejecutar manual el DÍA 1
+  const dia = ahora.getDate();
+  if (dia !== 1) {
     return bot.sendMessage(
       chatId,
-      "⏳ El resumen mensual solo puede solicitarse a principios de mes."
+      "📅 El resumen mensual manual solo puede generarse el *día 1*, ya que resume el mes anterior.",
+      { parse_mode: "Markdown" }
     );
   }
 
-  await bot.sendMessage(chatId, "📊 Generando el resumen mensual...");
+  // Aviso al usuario
+  await bot.sendMessage(chatId, "📊 Generando resumen mensual del mes anterior...");
+
+  // Ejecutar generación real (leer JSON, agrupar, calcular, enviar a cada canal)
   await generarResumenMensual();
 
-  ultimoMesGenerado = `${mesActual}-${añoActual}`;
-  await bot.sendMessage(chatId, "✅ Resumen mensual generado y enviado al canal.");
+  ultimoMesGenerado = claveMes;
+
+  return bot.sendMessage(chatId, "✅ Resumen mensual generado y enviado al canal.");
 }
 
 module.exports = { handleResumenMensualManual };
