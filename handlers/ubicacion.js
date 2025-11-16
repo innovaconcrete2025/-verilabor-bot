@@ -23,6 +23,7 @@ async function handleUbicacion(msg, ahora, estadoUsuario) {
   // Guardar la ubicación en el estado del usuario
   estadoUsuario[userId].ubicacion = msg.location;
   estadoUsuario[userId].esperandoUbicacion = false;
+  estadoUsuario[userId].updatedAt = Date.now(); // 👈 marcamos última actividad
 
   // Mensaje de confirmación según el tipo
   let textoConfirmacion = "";
