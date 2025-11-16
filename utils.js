@@ -25,7 +25,6 @@ function cargarRegistros() {
     if (!contenido.trim()) return [];
 
     return JSON.parse(contenido);
-
   } catch (err) {
     console.error("❌ Error cargando registros:", err);
     return [];
@@ -97,18 +96,6 @@ function refrescarTeclado(chatId) {
 }
 
 /**
- * =============================
- *   EXPORTS
- * =============================
- */
-module.exports = {
-  refrescarTeclado,
-  cargarRegistros,
-  guardarRegistros,
-  formatearDuracion
-  limpiarEstadosAntiguos
-};
-/**
  * Limpia estados huérfanos (muy antiguos) para evitar que se queden bloqueados.
  * @param {Object} estados - Objeto de estados por userId
  * @param {number} maxAntigMs - Antigüedad máxima permitida (en ms)
@@ -130,3 +117,16 @@ function limpiarEstadosAntiguos(estados, maxAntigMs = 15 * 60 * 1000) {
     console.log(`🧹 Estados huérfanos limpiados: ${borrados}`);
   }
 }
+
+/**
+ * =============================
+ *   EXPORTS
+ * =============================
+ */
+module.exports = {
+  refrescarTeclado,
+  cargarRegistros,
+  guardarRegistros,
+  formatearDuracion,
+  limpiarEstadosAntiguos
+};
