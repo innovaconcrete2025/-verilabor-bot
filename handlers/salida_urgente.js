@@ -1,8 +1,13 @@
 const bot = require("../bot");
 const { EMPLEADOS } = require("../config");
 const { refrescarTeclado } = require("../utils");
-const { addRegistro } = require("../storage"); // 👈 nuevo
+const { addRegistro } = require("../storage");
 
+/**
+ * Iniciar salida urgente:
+ * - Guarda fecha/hora
+ * - Pide ubicación
+ */
 function iniciarSalidaUrgente(msg, ahora, estadoUsuario) {
   const chatId = msg.chat.id;
   const userId = msg.from.id;
@@ -20,7 +25,9 @@ function iniciarSalidaUrgente(msg, ahora, estadoUsuario) {
     tipo: "SalidaUrgente",
     fecha,
     hora,
-    esperandoUbicacion: true
+    esperandoUbicacion: true,
+    esperandoMotivo: false,
+    updatedAt: Date.now() // 👈 importante para limpieza de estados
   };
 
   return bot.sendMessage(
@@ -37,19 +44,35 @@ function iniciarSalidaUrgente(msg, ahora, estadoUsuario) {
   );
 }
 
+/**
+ * Procesar motivo de salida urgente:
+ * - Se llama cuando ya tenemos ubicación
+ * - Guarda el motivo y pasa a pantalla de confirmación
+ */
 function procesarMotivoSalidaUrgente(msg, estadoUsuario) {
   const userId = msg.from.id;
   const chatId = msg.chat.id;
 
-  estadoUsuario[userId].motivo = msg.text;
-  estadoUsuario[userId].esperandoMotivo = false;
+  const estado = estadoUsuario[userId];
+  if (!estado || estado.tipo !== "SalidaUrgente") {
+    return;
+  }
 
-  const { fecha, hora, motivo } = estadoUsuario[userId];
+  estado.motivo = msg.text;
+  estado.esperandoMotivo = false;
+  estado.updatedAt = Date.now(); // 👈 actualizamos última actividad
+
+  const { fecha, hora, motivo } = estado;
 
   const resumen =
-    `📝 Motivo: ${motivo}\n📅 Fecha: ${fecha}\n🕒 Hora: ${hora}\n\n¿Confirmas la salida urgente?`;
+    `🔺 *Salida urgente*\n\n` +
+    `📝 Motivo: ${motivo}\n` +
+    `📅 Fecha: ${fecha}\n` +
+    `🕒 Hora: ${hora}\n\n` +
+    `¿Confirmas la salida urgente?`;
 
   return bot.sendMessage(chatId, resumen, {
+    parse_mode: "Markdown",
     reply_markup: {
       keyboard: [["✅ Aceptar", "❌ Cancelar"]],
       resize_keyboard: true,
@@ -58,16 +81,32 @@ function procesarMotivoSalidaUrgente(msg, estadoUsuario) {
   });
 }
 
+/**
+ * Confirmar salida urgente:
+ * - Envía al canal
+ * - Guarda registro
+ * - Limpia estado
+ */
 async function confirmarSalidaUrgente(msg, estadoUsuario) {
   const userId = msg.from.id;
   const chatId = msg.chat.id;
   const empleado = EMPLEADOS[userId];
 
-  if (!estadoUsuario[userId] || !empleado) return;
+  const estado = estadoUsuario[userId];
+  if (!estado || !empleado) return;
 
-  const { fecha, hora, ubicacion, motivo } = estadoUsuario[userId];
+  const { fecha, hora, ubicacion, motivo } = estado;
   const nombre = empleado.nombre;
   const canalId = empleado.canal_id;
+
+  if (!ubicacion) {
+    await bot.sendMessage(
+      chatId,
+      "⚠️ No se detectó ubicación para la salida urgente. Intenta de nuevo."
+    );
+    delete estadoUsuario[userId];
+    return refrescarTeclado(chatId);
+  }
 
   const mapsLink = `https://maps.google.com/?q=${ubicacion.lat},${ubicacion.lon}`;
 
@@ -79,30 +118,43 @@ async function confirmarSalidaUrgente(msg, estadoUsuario) {
     `📝 *Motivo:* ${motivo}\n` +
     `🌍 [Ver ubicación](${mapsLink})`;
 
-  // YA SIN GOOGLE SHEETS
+  // Enviar al canal
   await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
 
+  // Confirmar al empleado
   await bot.sendMessage(chatId, "✅ Salida urgente registrada correctamente.", {
     reply_markup: { remove_keyboard: true }
   });
-  // Guardar salida urgente en memoria (sin horas)
+
+  // Guardar salida urgente en memoria (sin cálculo de horas)
   addRegistro({
     userId,
     tipo: "SalidaUrgente",
     fecha,
-    hora
+    hora,
+    motivo
   });
 
+  // Limpiar estado y mostrar menú
   delete estadoUsuario[userId];
   return refrescarTeclado(chatId);
 }
 
+/**
+ * Cancelar salida urgente
+ */
 function cancelarSalidaUrgente(msg, estadoUsuario) {
   const chatId = msg.chat.id;
   const userId = msg.from.id;
 
-  delete estadoUsuario[userId];
-  bot.sendMessage(chatId, "❌ Salida urgente cancelada.");
+  if (estadoUsuario[userId]?.tipo === "SalidaUrgente") {
+    delete estadoUsuario[userId];
+  }
+
+  bot.sendMessage(chatId, "❌ Salida urgente cancelada.", {
+    reply_markup: { remove_keyboard: true }
+  });
+
   return refrescarTeclado(chatId);
 }
 
