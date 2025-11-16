@@ -1,7 +1,7 @@
 const bot = require("../bot");
 const { EMPLEADOS } = require("../config");
 const { refrescarTeclado } = require("../utils");
-const { addRegistro } = require("../storage"); // 👈 nuevo
+const { addRegistro } = require("../storage");
 
 function formatearFecha(date) {
   return new Intl.DateTimeFormat("es-ES", {
@@ -42,7 +42,8 @@ function handleAusencia(msg, ahora, estadoUsuario) {
   // Primer paso: pedir para qué día es la ausencia
   estadoUsuario[userId] = {
     tipo: "Ausencia",
-    esperandoFecha: true
+    esperandoFecha: true,
+    updatedAt: Date.now() // 👈 marcamos creación de estado
   };
 
   return bot.sendMessage(
@@ -116,7 +117,8 @@ async function procesarFechaAusencia(msg, texto, ahora, estadoUsuario) {
     tipo: "Ausencia",
     fecha: fechaTexto,
     hora: horaRegistro,
-    esperandoFecha: false
+    esperandoFecha: false,
+    updatedAt: Date.now() // 👈 refrescamos hora de última actividad
   };
 
   return bot.sendMessage(
