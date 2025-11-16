@@ -141,4 +141,84 @@ async function generarResumenMensual() {
     }
 
     // Procesar cada día
-    for (const fe
+    for (const fechaTexto of Object.keys(registrosPorDia)) {
+      const regsDia = registrosPorDia[fechaTexto];
+
+      const tieneEntrada = regsDia.some((r) => r.tipo === "Entrada");
+      const tieneSalida = regsDia.some((r) => r.tipo === "Salida");
+
+      if (tieneEntrada) entradas++;
+      if (tieneSalida) salidas++;
+      if (tieneEntrada || tieneSalida) diasTrabajadosSet.add(fechaTexto);
+
+      // Ausencias
+      if (regsDia.some((r) => r.tipo === "Ausencia")) {
+        ausencias++;
+      }
+
+      // Vacaciones
+      if (regsDia.some((r) => r.tipo === "Vacaciones")) {
+        vacaciones++;
+      }
+
+      // Adelantos en este día
+      for (const r of regsDia) {
+        if (r.tipo === "Adelanto") {
+          const cantidad = Number(r.cantidad) || 0;
+          if (!isNaN(cantidad) && cantidad > 0) {
+            adelantos++;
+            totalAdelantos += cantidad;
+            detalleAdelantos.push(`- ${fechaTexto} → ${cantidad.toFixed(2)} €`);
+          }
+        }
+      }
+
+      // Horas trabajadas aproximadas (Entrada + Salida de ese día)
+      const entrada = regsDia.find((r) => r.tipo === "Entrada");
+      const salida = regsDia.find((r) => r.tipo === "Salida");
+
+      if (entrada && salida) {
+        const minEntrada = parseHoraToMinutos(entrada.hora);
+        const minSalida = parseHoraToMinutos(salida.hora);
+        if (
+          minEntrada != null &&
+          minSalida != null &&
+          minSalida >= minEntrada
+        ) {
+          minutosTrabajadosTotales += minSalida - minEntrada;
+        }
+      }
+
+      // Horas extra: de momento 0 hasta que se defina lógica de extras
+    }
+
+    const diasTrabajados = diasTrabajadosSet.size;
+
+    const textoHorasNormales = convertirMinutosAHoras(minutosTrabajadosTotales);
+    const textoHorasExtras = convertirMinutosAHoras(minutosExtrasTotales);
+
+    const resumenTexto =
+`📊 *Resumen mensual (${etiqueta})*
+
+👷 Empleado: *${nombre}*
+
+✅ Entradas: ${entradas}
+🔚 Salidas: ${salidas}
+📅 Días trabajados: ${diasTrabajados}
+🕐 Horas trabajadas (aprox.): ${textoHorasNormales}
+🕐 Horas extra: ${textoHorasExtras}
+☀️ Vacaciones: ${vacaciones}
+🚫 Ausencias: ${ausencias}
+
+💰 Adelantos: ${adelantos} registro(s)
+${detalleAdelantos.length ? detalleAdelantos.join("\n") : "-"}
+💶 Total adelantos: ${totalAdelantos.toFixed(2)} €
+
+🕒 Generado el ${fechaEjecucion} a las ${horaEjecucion}.`;
+
+    // Enviar al canal del empleado
+    await bot.sendMessage(canal_id, resumenTexto, { parse_mode: "Markdown" });
+  }
+}
+
+module.exports = { generarResumenMensual };
