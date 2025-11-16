@@ -1,7 +1,12 @@
 const bot = require("../bot");
 const { EMPLEADOS } = require("../config");
-const { addRegistro, tieneEntradaEnFecha } = require("../storage"); // 👈 añadimos helper
+const { addRegistro, tieneEntradaEnFecha } = require("../storage");
 
+/**
+ * ===========================
+ *   INICIAR ENTRADA
+ * ===========================
+ */
 function iniciarEntrada(msg, ahora, estadoUsuario) {
   const chatId = msg.chat.id;
   const userId = msg.from.id;
@@ -9,12 +14,13 @@ function iniciarEntrada(msg, ahora, estadoUsuario) {
   const fecha = new Intl.DateTimeFormat("es-ES", {
     timeZone: "Europe/Madrid"
   }).format(ahora);
+
   const hora = ahora.toLocaleTimeString("es-ES", {
     timeZone: "Europe/Madrid",
     hour12: false
   });
 
-  // 👉 Bloquear si ya hay una entrada registrada hoy
+  // ⚠️ Ya existe una entrada hoy → bloquear
   if (tieneEntradaEnFecha(userId, fecha)) {
     return bot.sendMessage(
       chatId,
@@ -22,11 +28,13 @@ function iniciarEntrada(msg, ahora, estadoUsuario) {
     );
   }
 
+  // 🧠 Guardamos estado temporal
   estadoUsuario[userId] = {
     tipo: "Entrada",
     fecha,
     hora,
-    esperandoUbicacion: true
+    esperandoUbicacion: true,
+    updatedAt: Date.now() // 👈 importante
   };
 
   return bot.sendMessage(
@@ -43,6 +51,11 @@ function iniciarEntrada(msg, ahora, estadoUsuario) {
   );
 }
 
+/**
+ * ===========================
+ *   CONFIRMAR ENTRADA
+ * ===========================
+ */
 async function confirmarEntrada(msg, estadoUsuario) {
   const userId = msg.from.id;
   const chatId = msg.chat.id;
@@ -50,6 +63,7 @@ async function confirmarEntrada(msg, estadoUsuario) {
   if (!empleado || !estadoUsuario[userId]) return;
 
   const { fecha, hora, ubicacion } = estadoUsuario[userId];
+
   if (!ubicacion) {
     await bot.sendMessage(chatId, "⚠️ No se detectó ubicación. Intenta de nuevo.");
     delete estadoUsuario[userId];
@@ -67,13 +81,15 @@ async function confirmarEntrada(msg, estadoUsuario) {
     `🕒 *Hora:* ${hora}\n` +
     `🌍 [Ver ubicación](${mapsLink})`;
 
+  // 📣 Enviar al canal del empleado
   await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
 
+  // ✔ Confirmación al empleado
   await bot.sendMessage(chatId, "✅ Entrada registrada correctamente.", {
     reply_markup: { remove_keyboard: true }
   });
 
-  // Guardar entrada en memoria
+  // 💾 Guardar entrada
   addRegistro({
     userId,
     tipo: "Entrada",
@@ -81,6 +97,7 @@ async function confirmarEntrada(msg, estadoUsuario) {
     hora
   });
 
+  // 🧹 Fin del flujo
   delete estadoUsuario[userId];
 }
 
