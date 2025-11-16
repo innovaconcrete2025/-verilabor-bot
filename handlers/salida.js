@@ -103,7 +103,8 @@ function iniciarSalida(msg, ahora, estadoUsuario) {
     tipo: "Salida",
     fecha: fechaHoy,
     hora,
-    esperandoUbicacion: true
+    esperandoUbicacion: true,
+    updatedAt: Date.now() // 👈 importante para limpieza de estados
   };
 
   return bot.sendMessage(
