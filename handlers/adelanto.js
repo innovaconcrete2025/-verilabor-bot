@@ -1,11 +1,15 @@
 const bot = require("../bot");
 const { EMPLEADOS } = require("../config");
 const { refrescarTeclado } = require("../utils");
-const { addRegistro } = require("../storage"); // 👈 nuevo
+const { addRegistro } = require("../storage");
 
+/**
+ * Paso 1: mostrar la pregunta de importe
+ */
 function mostrarSolicitudAdelanto(chatId, userId, estadoUsuario) {
   estadoUsuario[userId] = {
-    tipo: "Adelanto"
+    tipo: "Adelanto",
+    updatedAt: Date.now() // 👈 marcamos creación del estado
   };
 
   return bot.sendMessage(chatId, "💶 ¿Qué importe te han entregado?", {
@@ -13,6 +17,9 @@ function mostrarSolicitudAdelanto(chatId, userId, estadoUsuario) {
   });
 }
 
+/**
+ * Paso 2: procesar el importe escrito por el usuario
+ */
 async function procesarAdelanto(msg, texto, ahora, estadoUsuario) {
   const chatId = msg.chat.id;
   const userId = msg.from.id;
@@ -27,6 +34,7 @@ async function procesarAdelanto(msg, texto, ahora, estadoUsuario) {
       { parse_mode: "Markdown" }
     );
 
+    // Re-preguntamos
     return bot.sendMessage(chatId, "💶 ¿Qué importe te han entregado?", {
       reply_markup: { force_reply: true }
     });
@@ -45,7 +53,8 @@ async function procesarAdelanto(msg, texto, ahora, estadoUsuario) {
     ...estadoUsuario[userId],
     cantidad,
     fecha,
-    hora
+    hora,
+    updatedAt: Date.now() // 👈 refrescamos última actividad del flujo
   };
 
   return bot.sendMessage(
@@ -62,6 +71,9 @@ async function procesarAdelanto(msg, texto, ahora, estadoUsuario) {
   );
 }
 
+/**
+ * Paso 3: confirmar adelanto
+ */
 async function confirmarAdelanto(msg, estadoUsuario) {
   const userId = msg.from.id;
   const chatId = msg.chat.id;
@@ -103,6 +115,9 @@ async function confirmarAdelanto(msg, estadoUsuario) {
   await refrescarTeclado(chatId);
 }
 
+/**
+ * Cancelar flujo de adelanto
+ */
 async function cancelarAdelanto(msg, estadoUsuario) {
   const chatId = msg.chat.id;
   const userId = msg.from.id;
