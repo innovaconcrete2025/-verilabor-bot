@@ -97,7 +97,8 @@ async function handleResumen(msg, estadoUsuario) {
   estadoUsuario[userId] = {
     tipo: "Resumen",
     fecha: fechaHoy,
-    resumenTexto
+    resumenTexto,
+    updatedAt: Date.now() // 👈 importante para limpieza de estados
   };
 
   return bot.sendMessage(
