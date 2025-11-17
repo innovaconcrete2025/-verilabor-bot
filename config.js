@@ -19,7 +19,7 @@ const EMPLEADOS = {
   },
 
   // 👉 Sustituye GERSON_USER_ID por el número real de Telegram de Gerson
-  GERSON_USER_ID: {
+  7097498571: {
     nombre: "Gerson",
     canal_id: "-1003423184619"
   }
