@@ -141,6 +141,73 @@ function startRecordatoriosEntrada(bot) {
   }, MS_POR_MINUTO);
 }
 
+// ============ Aviso al administrador si no hay entrada (09:15) ============
+
+const HORA_AVISO_ADMIN_NO_ENTRADA = "09:15";
+
+function startAvisoNoEntrada(bot) {
+  if (!ADMIN_CANAL_ID) {
+    console.log(
+      "[scheduler] ADMIN_CANAL_ID no definido. Avisos de no entrada desactivados."
+    );
+    return;
+  }
+
+  const MS_POR_MINUTO = 60 * 1000;
+  const avisosEnviados = new Set(); // clave: `${fecha}_${userId}`
+
+  setInterval(async () => {
+    try {
+      const hora = horaActualHHMM();
+      if (hora !== HORA_AVISO_ADMIN_NO_ENTRADA) return;
+
+      const hoy = hoyDDMMYYYY();
+
+      for (const userId of Object.keys(EMPLEADOS)) {
+        const empleado = EMPLEADOS[userId];
+        const clave = `${hoy}_${userId}`;
+
+        if (avisosEnviados.has(clave)) {
+          continue;
+        }
+
+        // Si tiene ausencia o vacaciones hoy → no se avisa
+        if (tieneAusenciaEnFecha(userId, hoy)) continue;
+        if (tieneVacacionesEnFecha(userId, hoy)) continue;
+
+        // Si ya ha fichado entrada hoy → tampoco se avisa
+        if (tieneEntradaEnFecha(Number(userId), hoy)) continue;
+
+        const mensaje =
+          `⚠️ *Aviso automático Verilabor*\n\n` +
+          `El empleado *${empleado.nombre}* no ha fichado su *entrada* hoy.\n` +
+          `Hora límite: ${HORA_AVISO_ADMIN_NO_ENTRADA}.\n` +
+          `Fecha: ${hoy}.`;
+
+        try {
+          await bot.sendMessage(ADMIN_CANAL_ID, mensaje, {
+            parse_mode: "Markdown"
+          });
+          avisosEnviados.add(clave);
+          console.log(
+            `[scheduler] Aviso de no entrada enviado para ${userId} (${empleado.nombre})`
+          );
+        } catch (err) {
+          console.error(
+            `[scheduler] Error enviando aviso de no entrada para ${userId}:`,
+            err.message || err
+          );
+        }
+      }
+    } catch (err) {
+      console.error(
+        "[scheduler] Error en scheduler de aviso de no entrada:",
+        err.message || err
+      );
+    }
+  }, MS_POR_MINUTO);
+}
+
 // ============ Resumen semanal automático ============
 
 // Devuelve { inicio, fin } para los últimos 7 días (incluido hoy)
@@ -225,7 +292,6 @@ async function enviarResumenSemanal(bot) {
       });
     }
 
-    // Si este empleado no tiene nada en toda la semana, lo indicamos muy breve
     if (
       entradas === 0 &&
       salidas === 0 &&
@@ -290,7 +356,6 @@ function startResumenSemanal(bot) {
       if (diaSemana !== RESUMEN_SEMANAL_DIA) return;
       if (hora !== RESUMEN_SEMANAL_HORA) return;
 
-      // Usamos la fecha de hoy como identificador de semana (fin del rango)
       const finId = formatearDDMMYYYY(
         new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate())
       );
@@ -313,6 +378,7 @@ function startResumenSemanal(bot) {
 
 function startSchedulers(bot) {
   startRecordatoriosEntrada(bot);
+  startAvisoNoEntrada(bot);
   startResumenSemanal(bot);
 }
 
