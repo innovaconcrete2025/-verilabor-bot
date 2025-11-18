@@ -51,6 +51,7 @@ function guardarEnDisco() {
  * minutosExtras: minutos extra (para salida)
  * cantidad: para adelantos (€)
  * diasVacaciones: para vacaciones
+ * fotoId: file_id de la foto (para entradas con foto)
  */
 function addRegistro(reg) {
   registros.push({
@@ -96,15 +97,18 @@ function tieneSalidaEnFecha(userId, fecha) {
   );
 }
 
+/**
+ * Devuelve el número total de registros almacenados
+ */
+function getTotalRegistros() {
+  return registros.length;
+}
+
 module.exports = {
   addRegistro,
   getRegistrosMes,
   getRegistrosDia,
   tieneEntradaEnFecha,
-  tieneSalidaEnFecha
+  tieneSalidaEnFecha,
+  getTotalRegistros
 };
-// al final de storage.js
-function getTotalRegistros() {
-  return registros.length;
-}
-
