@@ -18,14 +18,20 @@ const EMPLEADOS = {
     canal_id: "-1002697433981"
   },
 
-  // 👉 Sustituye GERSON_USER_ID por el número real de Telegram de Gerson
   7097498571: {
     nombre: "Gerson",
     canal_id: "-1003423184619"
   }
 };
 
+/**
+ * Horas de recordatorio de entrada (hora del servidor).
+ * Recomendado: configurar TZ=Europe/Madrid en Render.
+ */
+const RECORDATORIO_ENTRADA_HORAS = ["09:05", "09:10", "09:15"];
+
 module.exports = {
   TELEGRAM_TOKEN,
-  EMPLEADOS
+  EMPLEADOS,
+  RECORDATORIO_ENTRADA_HORAS
 };
