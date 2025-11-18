@@ -25,10 +25,15 @@ const EMPLEADOS = {
 };
 
 /**
- * Horas de recordatorio de entrada (hora del servidor).
- * Recomendado: configurar TZ=Europe/Madrid en Render.
+ * Horas de recordatorio de entrada.
+ * El empleado debe estar en la obra a las 08:45.
  */
-const RECORDATORIO_ENTRADA_HORAS = ["09:05", "09:10", "09:15"];
+const RECORDATORIO_ENTRADA_HORAS = [
+  "08:30", // aviso suave
+  "08:40", // aviso serio
+  "08:45", // ya deberían estar en la obra
+  "09:00"  // el trabajo empieza ahora
+];
 
 module.exports = {
   TELEGRAM_TOKEN,
