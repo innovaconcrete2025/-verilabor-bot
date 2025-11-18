@@ -15,6 +15,31 @@ setInterval(() => {
   limpiarEstadosAntiguos(estadosVacaciones, 15 * 60 * 1000);
 }, 5 * 60 * 1000);
 
+// Pequeña función para validar y parsear "DD/MM/AAAA"
+function parsearFechaDDMMYYYY(texto) {
+  const limpio = (texto || "").trim();
+  const match = limpio.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (!match) return null;
+
+  const [, diaStr, mesStr, anioStr] = match;
+  const dia = Number(diaStr);
+  const mes = Number(mesStr);
+  const anio = Number(anioStr);
+
+  const fecha = new Date(anio, mes - 1, dia);
+
+  // Verificar que la fecha es real
+  if (
+    fecha.getFullYear() !== anio ||
+    fecha.getMonth() !== mes - 1 ||
+    fecha.getDate() !== dia
+  ) {
+    return null;
+  }
+
+  return fecha;
+}
+
 // 👉 Iniciar flujo de vacaciones
 bot.onText(/^🏖️ Registrar vacaciones$/, (msg) => {
   const userId = msg.from.id;
@@ -51,13 +76,24 @@ bot.on("message", async (msg) => {
 
   // Paso 1: Fecha de inicio
   if (estado.paso === 1) {
-    if (!/^\d{2}\/\d{2}\/\d{4}$/.test(texto)) {
-      return bot.sendMessage(chatId, "❗ Formato incorrecto. Usa DD/MM/AAAA");
+    const fechaInicioDate = parsearFechaDDMMYYYY(texto);
+
+    if (!fechaInicioDate) {
+      return bot.sendMessage(
+        chatId,
+        "❗ Formato de fecha incorrecto. Usa *DD/MM/AAAA*, por ejemplo: `23/08/2025`.",
+        { parse_mode: "Markdown" }
+      );
     }
 
-    estado.fechaInicio = texto;
+    const fechaInicio = new Intl.DateTimeFormat("es-ES", {
+      timeZone: "Europe/Madrid"
+    }).format(fechaInicioDate); // Normalizamos formato
+
+    estado.fechaInicio = fechaInicio;
+    estado.fechaInicioDate = fechaInicioDate;
     estado.paso = 2;
-    estado.updatedAt = Date.now(); // 👈 actualizamos último movimiento
+    estado.updatedAt = Date.now();
 
     return bot.sendMessage(
       chatId,
@@ -67,13 +103,24 @@ bot.on("message", async (msg) => {
 
   // Paso 2: Fecha de fin
   if (estado.paso === 2) {
-    if (!/^\d{2}\/\d{2}\/\d{4}$/.test(texto)) {
-      return bot.sendMessage(chatId, "❗ Formato incorrecto. Usa DD/MM/AAAA");
+    const fechaFinDate = parsearFechaDDMMYYYY(texto);
+
+    if (!fechaFinDate) {
+      return bot.sendMessage(
+        chatId,
+        "❗ Formato de fecha incorrecto. Usa *DD/MM/AAAA*, por ejemplo: `30/08/2025`.",
+        { parse_mode: "Markdown" }
+      );
     }
 
-    estado.fechaFin = texto;
+    const fechaFin = new Intl.DateTimeFormat("es-ES", {
+      timeZone: "Europe/Madrid"
+    }).format(fechaFinDate);
+
+    estado.fechaFin = fechaFin;
+    estado.fechaFinDate = fechaFinDate;
     estado.paso = 3;
-    estado.updatedAt = Date.now(); // 👈 seguimos manteniendo vivo el estado
+    estado.updatedAt = Date.now();
 
     return bot.sendMessage(
       chatId,
@@ -90,10 +137,10 @@ bot.on("message", async (msg) => {
 
   // Paso 3: Confirmación final
   if (estado.paso === 3) {
-    const { fechaInicio, fechaFin } = estado;
+    const { fechaInicio, fechaFin, fechaInicioDate, fechaFinDate } = estado;
 
     if (texto === "❌ Cancelar") {
-      bot.sendMessage(chatId, "❌ Registro de vacaciones cancelado.", {
+      await bot.sendMessage(chatId, "❌ Registro de vacaciones cancelado.", {
         reply_markup: { remove_keyboard: true }
       });
       delete estadosVacaciones[userId];
@@ -101,14 +148,9 @@ bot.on("message", async (msg) => {
     }
 
     if (texto === "✅ Aceptar") {
-      const [di, mi, ai] = fechaInicio.split("/").map(Number);
-      const [df, mf, af] = fechaFin.split("/").map(Number);
-
-      const inicio = new Date(ai, mi - 1, di);
-      const fin = new Date(af, mf - 1, df);
-
-      if (fin < inicio) {
-        bot.sendMessage(
+      // Validamos que la fecha fin no sea anterior a inicio
+      if (fechaFinDate < fechaInicioDate) {
+        await bot.sendMessage(
           chatId,
           "❗ La fecha final no puede ser anterior a la inicial. Intenta de nuevo.",
           { reply_markup: { remove_keyboard: true } }
@@ -118,7 +160,11 @@ bot.on("message", async (msg) => {
       }
 
       const msPorDia = 1000 * 60 * 60 * 24;
-      const dias = Math.floor((fin - inicio) / msPorDia) + 1;
+      const dias =
+        Math.floor(
+          (fechaFinDate.setHours(0, 0, 0, 0) -
+            fechaInicioDate.setHours(0, 0, 0, 0)) / msPorDia
+        ) + 1;
 
       const mensajeCanal =
         `📢 *Registro de vacaciones*\n\n` +
@@ -137,16 +183,12 @@ bot.on("message", async (msg) => {
       await bot.sendMessage(canalId, mensajeCanal, { parse_mode: "Markdown" });
 
       // 💾 Registrar en registros.json UN REGISTRO POR CADA DÍA DE VACACIONES
-      // para que aparezca en resumen diario y mensual
-      const opcionesFecha = {
-        timeZone: "Europe/Madrid"
-      };
-
+      const opcionesFecha = { timeZone: "Europe/Madrid" };
       const fechaFormateador = new Intl.DateTimeFormat("es-ES", opcionesFecha);
 
       for (
-        let d = new Date(inicio.getTime());
-        d <= fin;
+        let d = new Date(fechaInicioDate.getTime());
+        d <= fechaFinDate;
         d = new Date(d.getTime() + msPorDia)
       ) {
         const fechaDia = fechaFormateador.format(d); // "DD/MM/AAAA"
