@@ -8,6 +8,9 @@ const {
 } = require("./config");
 const { getRegistrosDia, tieneEntradaEnFecha } = require("./storage");
 
+// Objetivo semanal en minutos (40 horas)
+const OBJETIVO_SEMANAL_MIN = 40 * 60;
+
 // ============ Helpers de fechas/horas ============
 
 // Fecha hoy en DD/MM/AAAA (como en registros.json)
@@ -292,6 +295,7 @@ async function enviarResumenSemanal(bot) {
       });
     }
 
+    // Si no hay absolutamente nada esa semana
     if (
       entradas === 0 &&
       salidas === 0 &&
@@ -308,17 +312,70 @@ async function enviarResumenSemanal(bot) {
 
     hayDatos = true;
 
+    // Cálculo del saldo semanal frente a 40h
+    const horasTrabajadasTexto = formatearMinutos(minutosNetos);
+    const objetivoTexto = formatearMinutos(OBJETIVO_SEMANAL_MIN);
+    const saldoMin = minutosNetos - OBJETIVO_SEMANAL_MIN;
+
+    let saldoAdminTexto = "";
+    let saldoEmpleadoTexto = "";
+
+    if (saldoMin < 0) {
+      const deficit = Math.abs(saldoMin);
+      const deficitTexto = formatearMinutos(deficit);
+      saldoAdminTexto = `• Saldo semanal: -${deficitTexto} (horas por recuperar)\n`;
+      saldoEmpleadoTexto =
+        `• Has trabajado: ${horasTrabajadasTexto}\n` +
+        `• Objetivo semanal: ${objetivoTexto}\n` +
+        `• Te faltan: ${deficitTexto} para completar las 40 h.\n`;
+    } else if (saldoMin > 0) {
+      const extra = saldoMin;
+      const extraTexto = formatearMinutos(extra);
+      saldoAdminTexto = `• Saldo semanal: +${extraTexto} (horas a favor)\n`;
+      saldoEmpleadoTexto =
+        `• Has trabajado: ${horasTrabajadasTexto}\n` +
+        `• Objetivo semanal: ${objetivoTexto}\n` +
+        `• Tienes un saldo positivo de: ${extraTexto}.\n`;
+    } else {
+      saldoAdminTexto = `• Saldo semanal: 0 h (objetivo de 40 h cumplido)\n`;
+      saldoEmpleadoTexto =
+        `• Has trabajado: ${horasTrabajadasTexto}\n` +
+        `• Objetivo semanal: ${objetivoTexto}\n` +
+        `• Has cumplido exactamente las 40 h de la semana.\n`;
+    }
+
+    // Bloque para el ADMIN
     mensaje += `👤 *${empleado.nombre}*\n`;
     mensaje += `• Días trabajados: ${diasTrabajo.size}\n`;
     mensaje += `• Entradas: ${entradas}\n`;
     mensaje += `• Salidas: ${salidas}\n`;
-    mensaje += `• Horas trabajadas: ${formatearMinutos(minutosNetos)}\n`;
+    mensaje += `• Horas trabajadas: ${horasTrabajadasTexto}\n`;
     mensaje += `• Horas extra: ${formatearMinutos(minutosExtras)}\n`;
     mensaje += `• Adelantos: ${adelantosCount} (total ${formatearEuros(
       adelantosTotal
     )})\n`;
     mensaje += `• Días de ausencia: ${diasAusencia.size}\n`;
-    mensaje += `• Días de vacaciones: ${diasVacaciones.size}\n\n`;
+    mensaje += `• Días de vacaciones: ${diasVacaciones.size}\n`;
+    mensaje += saldoAdminTexto + `\n`;
+
+    // Mensaje PERSONAL para el empleado
+    const mensajeEmpleado =
+      `📆 *Resumen semanal Verilabor*\n` +
+      `Del ${formatearDDMMYYYY(inicio)} al ${formatearDDMMYYYY(fin)}\n\n` +
+      `👷 *${empleado.nombre}*\n` +
+      saldoEmpleadoTexto;
+
+    try {
+      await bot.sendMessage(userId, mensajeEmpleado, { parse_mode: "Markdown" });
+      console.log(
+        `[scheduler] Resumen semanal enviado al empleado ${userId} (${empleado.nombre})`
+      );
+    } catch (err) {
+      console.error(
+        `[scheduler] Error enviando resumen semanal al empleado ${userId}:`,
+        err.message || err
+      );
+    }
   }
 
   if (!hayDatos) {
