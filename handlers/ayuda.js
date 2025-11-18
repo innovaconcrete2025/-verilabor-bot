@@ -40,9 +40,8 @@ Muestra el *resumen del día actual*: entradas, salidas, horas trabajadas, ausen
 Debes confirmar el resumen para que se envíe al canal.
 
 📅 *Resumen mensual*  
-Disponible solo el *día 1* de cada mes.  
-Genera el resumen del *mes anterior* para cada empleado (horas trabajadas, días trabajados, ausencias, vacaciones y adelantos).  
-Además, el sistema también puede generar un resumen mensual automático al final de mes.
+Puedes usarlo cualquier día.  
+Genera el resumen del *mes en curso desde el día 1 hasta hoy* para cada empleado (horas trabajadas, días trabajados, ausencias, vacaciones y adelantos).
 
 📍 *Ubicación*  
 Se solicita automáticamente al fichar *Entrada*, *Salida* y *Salida urgente*.  
