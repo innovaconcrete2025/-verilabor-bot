@@ -29,6 +29,11 @@ function formatearRegistroDia(registro) {
   }
 
   if (tipo === "salida") {
+    // Si tenemos minutos netos guardados, mostramos también el tiempo trabajado
+    if (registro.minutosNetos != null) {
+      const tiempoNeto = formatearDuracion(registro.minutosNetos * 60000);
+      return `🔴 Salida — ${hora}\n   ⏱️ Tiempo trabajado (neto): ${tiempoNeto}`;
+    }
     return `🔴 Salida — ${hora}`;
   }
 
@@ -150,13 +155,12 @@ async function confirmarSalida(msg, estadoUsuario) {
 
   // Buscar la última ENTRADA de ese día
   const entradasHoy = registros.filter(
-    (r) =>
-      r.userId === userId &&
-      r.tipo === "Entrada" &&
-      r.fecha === fecha
+    (r) => r.userId === userId && r.tipo === "Entrada" && r.fecha === fecha
   );
 
   let textoHoras = "";
+  let minutosNetos = null; // 👈 aquí guardamos el tiempo neto trabajado (para JSON y resúmenes)
+
   if (entradasHoy.length > 0) {
     const ultimaEntrada = entradasHoy[entradasHoy.length - 1];
 
@@ -167,7 +171,18 @@ async function confirmarSalida(msg, estadoUsuario) {
       const diffMs = fin - inicio;
 
       if (diffMs > 0) {
-        textoHoras = formatearDuracion(diffMs);
+        // Minutos totales entre entrada y salida
+        const minutosTotales = Math.floor(diffMs / 60000);
+
+        // Descanso estándar de 20 minutos
+        const DESCANSO_MIN = 20;
+
+        // Minutos netos del día, nunca negativos
+        minutosNetos = Math.max(0, minutosTotales - DESCANSO_MIN);
+
+        // Formateamos para mostrar (usamos minutos netos, NO los totales)
+        const netMs = minutosNetos * 60000;
+        textoHoras = formatearDuracion(netMs);
       }
     }
   }
@@ -181,7 +196,9 @@ async function confirmarSalida(msg, estadoUsuario) {
     `🌍 [Ver ubicación](${mapsLink})`;
 
   if (textoHoras) {
-    mensaje += `\n⏱️ *Tiempo trabajado:* ${textoHoras}`;
+    mensaje +=
+      `\n⏱️ *Tiempo trabajado (neto):* ${textoHoras}\n` +
+      `🧩 Descanso estándar descontado: 20 min`;
   }
 
   await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
@@ -189,7 +206,7 @@ async function confirmarSalida(msg, estadoUsuario) {
   // Mensaje para el empleado
   let msgEmpleado = "✅ Salida registrada correctamente.";
   if (textoHoras) {
-    msgEmpleado += `\nHas trabajado *${textoHoras}* hoy.`;
+    msgEmpleado += `\nHoy has trabajado *${textoHoras}* (descanso de 20 min descontado).`;
   }
 
   await bot.sendMessage(chatId, msgEmpleado, {
@@ -198,12 +215,18 @@ async function confirmarSalida(msg, estadoUsuario) {
   });
 
   // Guardar registro de salida
-  addRegistro({
+  const registroSalida = {
     userId,
     tipo: "Salida",
     fecha,
     hora
-  });
+  };
+
+  if (minutosNetos !== null) {
+    registroSalida.minutosNetos = minutosNetos; // 👈 clave para el resumen semanal
+  }
+
+  addRegistro(registroSalida);
 
   // 🔁 Volvemos a cargar registros para generar el historial del día
   const registrosActualizados = cargarRegistros();
