@@ -35,8 +35,26 @@ const RECORDATORIO_ENTRADA_HORAS = [
   "09:00"  // el trabajo empieza ahora
 ];
 
+/**
+ * Canal del administrador para resúmenes semanales, alertas, etc.
+ * Defínelo en Render como ADMIN_CANAL_ID.
+ */
+const ADMIN_CANAL_ID = process.env.ADMIN_CANAL_ID || null;
+
+/**
+ * Config resumen semanal automático
+ * RESUMEN_SEMANAL_DIA:
+ *   0 = domingo, 1 = lunes, ... 6 = sábado
+ * RESUMEN_SEMANAL_HORA: "HH:MM" 24h
+ */
+const RESUMEN_SEMANAL_DIA = 0;      // domingo
+const RESUMEN_SEMANAL_HORA = "20:00"; // 20:00h
+
 module.exports = {
   TELEGRAM_TOKEN,
   EMPLEADOS,
-  RECORDATORIO_ENTRADA_HORAS
+  RECORDATORIO_ENTRADA_HORAS,
+  ADMIN_CANAL_ID,
+  RESUMEN_SEMANAL_DIA,
+  RESUMEN_SEMANAL_HORA
 };
