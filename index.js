@@ -35,6 +35,9 @@ const {
 const { generarResumenMensual } = require("./handlers/resumen_mensual");
 const { handleAyuda } = require("./handlers/ayuda");
 
+// 👇 NUEVO: importamos el scheduler
+const { startSchedulers } = require("./scheduler");
+
 // 👇 Antes solo importabas refrescarTeclado
 const { refrescarTeclado, limpiarEstadosAntiguos } = require("./utils");
 
@@ -290,6 +293,9 @@ setInterval(async () => {
     await generarResumenMensual();
   }
 }, 1000 * 60); // Cada minuto
+
+// 👇 NUEVO: arrancamos los recordatorios automáticos
+startSchedulers(bot);
 
 bot.setMyCommands([
   { command: "start", description: "Iniciar bot y mostrar menú" },
