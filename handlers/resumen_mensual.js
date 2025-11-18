@@ -100,10 +100,7 @@ async function generarResumenMensual() {
     const registrosMes = registrosUsuario.filter((r) => {
       const fecha = parseFechaDDMMYYYY(r.fecha);
       if (!fecha) return false;
-      return (
-        fecha.getMonth() + 1 === mes &&
-        fecha.getFullYear() === año
-      );
+      return fecha.getMonth() + 1 === mes && fecha.getFullYear() === año;
     });
 
     if (!registrosMes.length) {
@@ -121,8 +118,9 @@ async function generarResumenMensual() {
     let salidas = 0;
     let ausencias = 0;
     let vacaciones = 0;
-    let minutosTrabajadosTotales = 0;
-    let minutosExtrasTotales = 0; // por ahora 0, hasta que definamos horas extra
+    let minutosNetosTotales = 0;   // minutos netos (con descanso ya descontado)
+    let minutosAproxTotales = 0;   // backup aproximado Entrada–Salida, por si no hay minutosNetos (meses antiguos)
+    let minutosExtrasTotales = 0;  // reservado para cuando se definan extras
     let diasTrabajadosSet = new Set();
 
     let adelantos = 0;
@@ -173,29 +171,42 @@ async function generarResumenMensual() {
         }
       }
 
-      // Horas trabajadas aproximadas (Entrada + Salida de ese día)
+      // Horas trabajadas NETAS a partir de Salida (minutosNetos y minutosExtras)
+      regsDia.forEach((r) => {
+        if (r.tipo === "Salida") {
+          minutosNetosTotales += Number(r.minutosNetos || 0);
+          minutosExtrasTotales += Number(r.minutosExtras || 0);
+        }
+      });
+
+      // Cálculo aproximado Entrada–Salida (por si no hay minutosNetos en meses antiguos)
       const entrada = regsDia.find((r) => r.tipo === "Entrada");
       const salida = regsDia.find((r) => r.tipo === "Salida");
 
       if (entrada && salida) {
         const minEntrada = parseHoraToMinutos(entrada.hora);
         const minSalida = parseHoraToMinutos(salida.hora);
-        if (
-          minEntrada != null &&
-          minSalida != null &&
-          minSalida >= minEntrada
-        ) {
-          minutosTrabajadosTotales += minSalida - minEntrada;
+        if (minEntrada != null && minSalida != null && minSalida >= minEntrada) {
+          minutosAproxTotales += minSalida - minEntrada;
         }
       }
 
-      // Horas extra: de momento 0 hasta que se defina lógica de extras
+      // Horas extra: de momento se basan solo en minutosExtrasTotales (si se usan en el futuro)
     }
 
     const diasTrabajados = diasTrabajadosSet.size;
 
-    const textoHorasNormales = convertirMinutosAHoras(minutosTrabajadosTotales);
+    // Decidimos qué minutos usar: NETOS si existen, si no, aproximados
+    const usaNetos = minutosNetosTotales > 0;
+    const minutosBase = usaNetos ? minutosNetosTotales : minutosAproxTotales;
+
+    const textoHorasNormales = convertirMinutosAHoras(minutosBase);
     const textoHorasExtras = convertirMinutosAHoras(minutosExtrasTotales);
+
+    const etiquetaHoras =
+      usaNetos
+        ? "🕐 Horas trabajadas (neto, descanso descontado):"
+        : "🕐 Horas trabajadas (aprox.):";
 
     const resumenTexto =
 `📊 *Resumen mensual (${etiqueta})*
@@ -205,7 +216,7 @@ async function generarResumenMensual() {
 ✅ Entradas: ${entradas}
 🔚 Salidas: ${salidas}
 📅 Días trabajados: ${diasTrabajados}
-🕐 Horas trabajadas (aprox.): ${textoHorasNormales}
+${etiquetaHoras} ${textoHorasNormales}
 🕐 Horas extra: ${textoHorasExtras}
 ☀️ Vacaciones: ${vacaciones}
 🚫 Ausencias: ${ausencias}
