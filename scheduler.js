@@ -1,11 +1,14 @@
 // scheduler.js
 const { EMPLEADOS, RECORDATORIO_ENTRADA_HORAS } = require("./config");
-const { getRegistros } = require("./storage"); // ⬅ ajusta el nombre si tu función es distinta
+const { getRegistrosDia, tieneEntradaEnFecha } = require("./storage");
 
-// Devuelve YYYY-MM-DD (fecha de hoy)
-function hoyYYYYMMDD() {
+// Devuelve la fecha de hoy en formato DD/MM/AAAA (igual que en registros.json)
+function hoyDDMMYYYY() {
   const ahora = new Date();
-  return ahora.toISOString().slice(0, 10);
+  const dd = String(ahora.getDate()).padStart(2, "0");
+  const mm = String(ahora.getMonth() + 1).padStart(2, "0");
+  const yyyy = ahora.getFullYear();
+  return `${dd}/${mm}/${yyyy}`;
 }
 
 // Devuelve HH:MM en formato 24h
@@ -16,36 +19,25 @@ function horaActualHHMM() {
   return `${hh}:${mm}`;
 }
 
-function tieneEntradaHoy(registros, userId, fecha) {
-  return registros.some(
-    (r) =>
-      r.userId === Number(userId) &&
-      r.tipo === "entrada" &&
-      r.fecha === fecha
-  );
+/**
+ * Comprueba si el usuario tiene "Ausencia" registrada para esa fecha.
+ */
+function tieneAusenciaEnFecha(userId, fecha) {
+  const registrosDia = getRegistrosDia(Number(userId), fecha);
+  return registrosDia.some((r) => r.tipo === "Ausencia");
 }
 
-function tieneAusenciaHoy(registros, userId, fecha) {
-  return registros.some(
-    (r) =>
-      r.userId === Number(userId) &&
-      r.tipo === "ausencia" &&
-      r.fecha === fecha
-  );
-}
-
-function tieneVacacionesHoy(registros, userId, fecha) {
-  return registros.some(
-    (r) =>
-      r.userId === Number(userId) &&
-      r.tipo === "vacaciones" &&
-      r.fecha === fecha
-  );
+/**
+ * Comprueba si el usuario tiene "Vacaciones" registradas para esa fecha.
+ */
+function tieneVacacionesEnFecha(userId, fecha) {
+  const registrosDia = getRegistrosDia(Number(userId), fecha);
+  return registrosDia.some((r) => r.tipo === "Vacaciones");
 }
 
 /**
  * Mensaje distinto según la hora del recordatorio.
- * Horarios que tenemos ahora:
+ * Horarios actuales (config.js):
  *  - 08:30 → En 15 min
  *  - 08:40 → En 5 min
  *  - 08:45 → Ya deberían estar
@@ -93,10 +85,11 @@ function crearMensajeRecordatorio(empleado, hora) {
  * Recordatorios de entrada:
  * - Se comprueban cada minuto.
  * - Solo se envía si:
- *   - Hora actual está en RECORDATORIO_ENTRADA_HORAS
- *   - No tiene ausencia ni vacaciones hoy
- *   - No tiene entrada hoy
- * - Cada combo (fecha + hora) se lanza solo una vez.
+ *   - La hora actual está en RECORDATORIO_ENTRADA_HORAS
+ *   - El usuario NO tiene Ausencia hoy
+ *   - El usuario NO tiene Vacaciones hoy
+ *   - El usuario NO tiene Entrada hoy
+ * - Cada combo (fecha + hora) se lanza solo una vez por día.
  */
 function startRecordatoriosEntrada(bot) {
   const MS_POR_MINUTO = 60 * 1000;
@@ -106,45 +99,47 @@ function startRecordatoriosEntrada(bot) {
 
   setInterval(async () => {
     try {
-      const ahora = horaActualHHMM();
-      const hoy = hoyYYYYMMDD();
+      const hora = horaActualHHMM();
+      const hoy = hoyDDMMYYYY();
 
-      // ¿Esta hora es una hora de recordatorio?
-      if (!RECORDATORIO_ENTRADA_HORAS.includes(ahora)) {
+      // ¿Es una de las horas configuradas para recordatorio?
+      if (!RECORDATORIO_ENTRADA_HORAS.includes(hora)) {
         return;
       }
 
-      const clave = `${hoy}_${ahora}`;
+      const clave = `${hoy}_${hora}`;
       if (ejecuciones.has(clave)) {
         // Ya ejecutamos este recordatorio hoy a esta hora
         return;
       }
       ejecuciones.add(clave);
 
-      const registros = getRegistros();
-
+      // Recorremos cada empleado configurado
       for (const userId of Object.keys(EMPLEADOS)) {
         const empleado = EMPLEADOS[userId];
 
-        // Si tiene ausencia o vacaciones hoy → no molestamos
-        if (
-          tieneAusenciaHoy(registros, userId, hoy) ||
-          tieneVacacionesHoy(registros, userId, hoy)
-        ) {
+        // Si tiene Ausencia hoy → no molestamos
+        if (tieneAusenciaEnFecha(userId, hoy)) {
           continue;
         }
 
-        // Si ya fichó entrada hoy → tampoco molestamos
-        if (tieneEntradaHoy(registros, userId, hoy)) {
+        // Si tiene Vacaciones hoy → tampoco molestamos
+        if (tieneVacacionesEnFecha(userId, hoy)) {
           continue;
         }
 
-        const mensaje = crearMensajeRecordatorio(empleado, ahora);
+        // Si ya tiene Entrada hoy → no mandamos recordatorio
+        if (tieneEntradaEnFecha(Number(userId), hoy)) {
+          continue;
+        }
+
+        // Creamos mensaje según la hora del recordatorio
+        const mensaje = crearMensajeRecordatorio(empleado, hora);
 
         try {
           await bot.sendMessage(userId, mensaje, { parse_mode: "Markdown" });
           console.log(
-            `[scheduler] Recordatorio ${ahora} enviado a ${userId} (${empleado.nombre})`
+            `[scheduler] Recordatorio ${hora} enviado a ${userId} (${empleado.nombre})`
           );
         } catch (err) {
           console.error(
@@ -164,9 +159,9 @@ function startRecordatoriosEntrada(bot) {
 
 /**
  * Punto de entrada para todas las tareas programadas.
- * Aquí luego añadiremos:
+ * Más adelante añadiremos:
  *  - Resumen semanal automático
- *  - Otras tareas (alertas, etc.)
+ *  - Aviso al administrador si no fichan, etc.
  */
 function startSchedulers(bot) {
   startRecordatoriosEntrada(bot);
@@ -175,4 +170,3 @@ function startSchedulers(bot) {
 module.exports = {
   startSchedulers
 };
-
