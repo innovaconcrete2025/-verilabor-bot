@@ -34,10 +34,9 @@ function iniciarEntrada(msg, ahora, estadoUsuario) {
     fecha,
     hora,
     esperandoUbicacion: true,
-    // más adelante, cuando integremos la foto:
-    // esperandoFoto: false,
-    // fotoId: null,
-    updatedAt: Date.now() // 👈 importante para limpieza
+    esperandoFoto: false,  // 👈 preparado para el paso de foto
+    fotoId: null,          // 👈 aquí se guardará la foto cuando llegue
+    updatedAt: Date.now()  // 👈 importante para limpieza de estados
   };
 
   return bot.sendMessage(
@@ -87,13 +86,11 @@ async function confirmarEntrada(msg, estadoUsuario) {
 
   // 📣 Enviar al canal del empleado
   if (fotoId) {
-    // Cuando el flujo de foto esté implementado, usaremos esta rama
     await bot.sendPhoto(canalId, fotoId, {
       caption: mensaje,
       parse_mode: "Markdown"
     });
   } else {
-    // Comportamiento actual (sin foto) → compatibilidad total
     await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
   }
 
@@ -102,7 +99,7 @@ async function confirmarEntrada(msg, estadoUsuario) {
     reply_markup: { remove_keyboard: true }
   });
 
-  // 💾 Guardar entrada (preparado para foto, sin romper nada)
+  // 💾 Guardar entrada (incluyendo foto si la hay)
   addRegistro({
     userId,
     tipo: "Entrada",
