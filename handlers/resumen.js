@@ -39,7 +39,7 @@ async function handleResumen(msg, estadoUsuario) {
     );
   }
 
-  // Buscar entrada y salida del día
+  // Buscar entrada(s) y salida(s) del día
   const entrada = registrosHoy.find((r) => r.tipo === "Entrada") || null;
   const salida = registrosHoy.find((r) => r.tipo === "Salida") || null;
 
@@ -54,7 +54,17 @@ async function handleResumen(msg, estadoUsuario) {
 
   let minutosTrabajados = null;
 
-  if (entrada && salida) {
+  // 👉 Prioridad 1: usar los minutos netos guardados en la(s) salida(s) de hoy
+  const salidasHoy = registrosHoy.filter((r) => r.tipo === "Salida");
+  const minutosNetosAcumulados = salidasHoy.reduce(
+    (suma, r) => suma + (Number(r.minutosNetos) || 0),
+    0
+  );
+
+  if (minutosNetosAcumulados > 0) {
+    minutosTrabajados = minutosNetosAcumulados;
+  } else if (entrada && salida) {
+    // 👉 Prioridad 2 (solo si no hay minutosNetos): cálculo aproximado por horas
     const minEntrada = parseHoraToMinutos(entrada.hora);
     const minSalida = parseHoraToMinutos(salida.hora);
     if (minEntrada != null && minSalida != null && minSalida >= minEntrada) {
@@ -76,7 +86,13 @@ async function handleResumen(msg, estadoUsuario) {
 
   resumenTexto += `🟢 Entradas registradas: ${entrada ? "1" : "0"}\n`;
   resumenTexto += `🔴 Salidas registradas: ${salida ? "1" : "0"}\n`;
-  resumenTexto += `⏱️ Horas trabajadas (aprox.): ${textoHoras}\n\n`;
+
+  if (minutosNetosAcumulados > 0) {
+    resumenTexto += `⏱️ Horas trabajadas (neto): ${textoHoras}\n`;
+    resumenTexto += `🧩 Descanso estándar descontado: 20 min\n\n`;
+  } else {
+    resumenTexto += `⏱️ Horas trabajadas (aprox.): ${textoHoras}\n\n`;
+  }
 
   if (tieneAusencia) {
     resumenTexto += `🚫 Día marcado con *ausencia*.\n`;
