@@ -188,22 +188,14 @@ bot.on("message", async (msg) => {
   }
 
   if (texto === "📅 Resumen mensual") {
-    const dia = ahora.getDate();
-
-    if (dia === 1) {
-      await bot.sendMessage(chatId, "⏳ Generando resumen mensual...");
-      await generarResumenMensual();
-    } else {
-      await bot.sendMessage(
-        chatId,
-        "⚠️ El resumen mensual solo puede generarse el *día 1* del mes.",
-        {
-          parse_mode: "Markdown"
-        }
-      );
-    }
-    return;
-  }
+  await bot.sendMessage(
+    chatId,
+    "⏳ Generando resumen del *mes en curso hasta hoy* para todos los empleados...",
+    { parse_mode: "Markdown" }
+  );
+  await generarResumenMensual();
+  return;
+}
 
   if (estadoUsuario[userId]?.tipo === "SalidaUrgente" && texto === "✅ Aceptar") {
     return confirmarSalidaUrgente(msg, estadoUsuario);
