@@ -34,12 +34,16 @@ function iniciarEntrada(msg, ahora, estadoUsuario) {
     fecha,
     hora,
     esperandoUbicacion: true,
-    updatedAt: Date.now() // 👈 importante
+    // más adelante, cuando integremos la foto:
+    // esperandoFoto: false,
+    // fotoId: null,
+    updatedAt: Date.now() // 👈 importante para limpieza
   };
 
   return bot.sendMessage(
     chatId,
-    `📍 Por favor, envía tu ubicación para continuar con el fichaje de *Entrada*`,
+    "📍 Primero envía tu *ubicación actual* para continuar con el fichaje de *Entrada*.\n\n" +
+      "📸 Después te pediré que hagas una *foto en vivo de la zona de trabajo* (no se permiten fotos de galería).",
     {
       parse_mode: "Markdown",
       reply_markup: {
@@ -62,7 +66,7 @@ async function confirmarEntrada(msg, estadoUsuario) {
   const empleado = EMPLEADOS[userId];
   if (!empleado || !estadoUsuario[userId]) return;
 
-  const { fecha, hora, ubicacion } = estadoUsuario[userId];
+  const { fecha, hora, ubicacion, fotoId } = estadoUsuario[userId];
 
   if (!ubicacion) {
     await bot.sendMessage(chatId, "⚠️ No se detectó ubicación. Intenta de nuevo.");
@@ -82,19 +86,29 @@ async function confirmarEntrada(msg, estadoUsuario) {
     `🌍 [Ver ubicación](${mapsLink})`;
 
   // 📣 Enviar al canal del empleado
-  await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
+  if (fotoId) {
+    // Cuando el flujo de foto esté implementado, usaremos esta rama
+    await bot.sendPhoto(canalId, fotoId, {
+      caption: mensaje,
+      parse_mode: "Markdown"
+    });
+  } else {
+    // Comportamiento actual (sin foto) → compatibilidad total
+    await bot.sendMessage(canalId, mensaje, { parse_mode: "Markdown" });
+  }
 
   // ✔ Confirmación al empleado
   await bot.sendMessage(chatId, "✅ Entrada registrada correctamente.", {
     reply_markup: { remove_keyboard: true }
   });
 
-  // 💾 Guardar entrada
+  // 💾 Guardar entrada (preparado para foto, sin romper nada)
   addRegistro({
     userId,
     tipo: "Entrada",
     fecha,
-    hora
+    hora,
+    fotoId: fotoId || null
   });
 
   // 🧹 Fin del flujo
