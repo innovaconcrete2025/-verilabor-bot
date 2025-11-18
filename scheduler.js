@@ -1,8 +1,16 @@
 // scheduler.js
-const { EMPLEADOS, RECORDATORIO_ENTRADA_HORAS } = require("./config");
+const {
+  EMPLEADOS,
+  RECORDATORIO_ENTRADA_HORAS,
+  ADMIN_CANAL_ID,
+  RESUMEN_SEMANAL_DIA,
+  RESUMEN_SEMANAL_HORA
+} = require("./config");
 const { getRegistrosDia, tieneEntradaEnFecha } = require("./storage");
 
-// Devuelve la fecha de hoy en formato DD/MM/AAAA (igual que en registros.json)
+// ============ Helpers de fechas/horas ============
+
+// Fecha hoy en DD/MM/AAAA (como en registros.json)
 function hoyDDMMYYYY() {
   const ahora = new Date();
   const dd = String(ahora.getDate()).padStart(2, "0");
@@ -11,7 +19,15 @@ function hoyDDMMYYYY() {
   return `${dd}/${mm}/${yyyy}`;
 }
 
-// Devuelve HH:MM en formato 24h
+// Formatear Date → DD/MM/AAAA
+function formatearDDMMYYYY(date) {
+  const dd = String(date.getDate()).padStart(2, "0");
+  const mm = String(date.getMonth() + 1).padStart(2, "0");
+  const yyyy = date.getFullYear();
+  return `${dd}/${mm}/${yyyy}`;
+}
+
+// HH:MM en 24h
 function horaActualHHMM() {
   const ahora = new Date();
   const hh = String(ahora.getHours()).padStart(2, "0");
@@ -19,30 +35,30 @@ function horaActualHHMM() {
   return `${hh}:${mm}`;
 }
 
-/**
- * Comprueba si el usuario tiene "Ausencia" registrada para esa fecha.
- */
+// Convierte minutos a "X h Y min"
+function formatearMinutos(min) {
+  const total = Math.round(min || 0);
+  const horas = Math.floor(total / 60);
+  const minutos = total % 60;
+  if (horas === 0) return `${minutos} min`;
+  if (minutos === 0) return `${horas} h`;
+  return `${horas} h ${minutos} min`;
+}
+
+// ============ Consultas sobre registros diarios ============
+
 function tieneAusenciaEnFecha(userId, fecha) {
   const registrosDia = getRegistrosDia(Number(userId), fecha);
   return registrosDia.some((r) => r.tipo === "Ausencia");
 }
 
-/**
- * Comprueba si el usuario tiene "Vacaciones" registradas para esa fecha.
- */
 function tieneVacacionesEnFecha(userId, fecha) {
   const registrosDia = getRegistrosDia(Number(userId), fecha);
   return registrosDia.some((r) => r.tipo === "Vacaciones");
 }
 
-/**
- * Mensaje distinto según la hora del recordatorio.
- * Horarios actuales (config.js):
- *  - 08:30 → En 15 min
- *  - 08:40 → En 5 min
- *  - 08:45 → Ya deberían estar
- *  - 09:00 → El trabajo empieza ahora
- */
+// ============ Recordatorios de entrada ============
+
 function crearMensajeRecordatorio(empleado, hora) {
   let cuerpo = "";
 
@@ -73,67 +89,35 @@ function crearMensajeRecordatorio(empleado, hora) {
         `Por favor, entra en Verilabor y ficha tu entrada cuando puedas.`;
   }
 
-  const mensaje =
+  return (
     `🔔 *Recordatorio de entrada*\n\n` +
     `Hola, ${empleado.nombre}.\n` +
-    `${cuerpo}`;
-
-  return mensaje;
+    `${cuerpo}`
+  );
 }
 
-/**
- * Recordatorios de entrada:
- * - Se comprueban cada minuto.
- * - Solo se envía si:
- *   - La hora actual está en RECORDATORIO_ENTRADA_HORAS
- *   - El usuario NO tiene Ausencia hoy
- *   - El usuario NO tiene Vacaciones hoy
- *   - El usuario NO tiene Entrada hoy
- * - Cada combo (fecha + hora) se lanza solo una vez por día.
- */
 function startRecordatoriosEntrada(bot) {
   const MS_POR_MINUTO = 60 * 1000;
-
-  // Set para evitar repetir el mismo recordatorio (fecha + hora)
-  const ejecuciones = new Set(); // clave: `${fecha}_${hora}`
+  const ejecuciones = new Set(); // `${fecha}_${hora}`
 
   setInterval(async () => {
     try {
       const hora = horaActualHHMM();
       const hoy = hoyDDMMYYYY();
 
-      // ¿Es una de las horas configuradas para recordatorio?
-      if (!RECORDATORIO_ENTRADA_HORAS.includes(hora)) {
-        return;
-      }
+      if (!RECORDATORIO_ENTRADA_HORAS.includes(hora)) return;
 
       const clave = `${hoy}_${hora}`;
-      if (ejecuciones.has(clave)) {
-        // Ya ejecutamos este recordatorio hoy a esta hora
-        return;
-      }
+      if (ejecuciones.has(clave)) return;
       ejecuciones.add(clave);
 
-      // Recorremos cada empleado configurado
       for (const userId of Object.keys(EMPLEADOS)) {
         const empleado = EMPLEADOS[userId];
 
-        // Si tiene Ausencia hoy → no molestamos
-        if (tieneAusenciaEnFecha(userId, hoy)) {
-          continue;
-        }
+        if (tieneAusenciaEnFecha(userId, hoy)) continue;
+        if (tieneVacacionesEnFecha(userId, hoy)) continue;
+        if (tieneEntradaEnFecha(Number(userId), hoy)) continue;
 
-        // Si tiene Vacaciones hoy → tampoco molestamos
-        if (tieneVacacionesEnFecha(userId, hoy)) {
-          continue;
-        }
-
-        // Si ya tiene Entrada hoy → no mandamos recordatorio
-        if (tieneEntradaEnFecha(Number(userId), hoy)) {
-          continue;
-        }
-
-        // Creamos mensaje según la hora del recordatorio
         const mensaje = crearMensajeRecordatorio(empleado, hora);
 
         try {
@@ -157,14 +141,179 @@ function startRecordatoriosEntrada(bot) {
   }, MS_POR_MINUTO);
 }
 
-/**
- * Punto de entrada para todas las tareas programadas.
- * Más adelante añadiremos:
- *  - Resumen semanal automático
- *  - Aviso al administrador si no fichan, etc.
- */
+// ============ Resumen semanal automático ============
+
+// Devuelve { inicio, fin } para los últimos 7 días (incluido hoy)
+function getRangoUltimos7Dias() {
+  const hoy = new Date();
+  const fin = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+  const inicio = new Date(fin);
+  inicio.setDate(fin.getDate() - 6); // 6 días atrás
+  return { inicio, fin };
+}
+
+function formatearEuros(valor) {
+  const n = Number(valor || 0);
+  return n.toFixed(2).replace(".", ",") + " €";
+}
+
+async function enviarResumenSemanal(bot) {
+  if (!ADMIN_CANAL_ID) {
+    console.log("[scheduler] ADMIN_CANAL_ID no definido, se omite resumen semanal.");
+    return;
+  }
+
+  const { inicio, fin } = getRangoUltimos7Dias();
+
+  const dias = [];
+  const cursor = new Date(inicio);
+  while (cursor <= fin) {
+    dias.push(new Date(cursor));
+    cursor.setDate(cursor.getDate() + 1);
+  }
+
+  let mensaje =
+    `📆 *Resumen semanal Verilabor*\n` +
+    `Del ${formatearDDMMYYYY(inicio)} al ${formatearDDMMYYYY(fin)}\n\n`;
+
+  let hayDatos = false;
+
+  for (const userId of Object.keys(EMPLEADOS)) {
+    const empleado = EMPLEADOS[userId];
+
+    let entradas = 0;
+    let salidas = 0;
+    let minutosNetos = 0;
+    let minutosExtras = 0;
+    let adelantosCount = 0;
+    let adelantosTotal = 0;
+    const diasTrabajo = new Set();
+    const diasAusencia = new Set();
+    const diasVacaciones = new Set();
+
+    for (const dia of dias) {
+      const fechaTexto = formatearDDMMYYYY(dia);
+      const registrosDia = getRegistrosDia(Number(userId), fechaTexto);
+
+      if (!registrosDia || registrosDia.length === 0) continue;
+
+      registrosDia.forEach((r) => {
+        switch (r.tipo) {
+          case "Entrada":
+            entradas++;
+            diasTrabajo.add(fechaTexto);
+            break;
+          case "Salida":
+            salidas++;
+            minutosNetos += Number(r.minutosNetos || 0);
+            minutosExtras += Number(r.minutosExtras || 0);
+            diasTrabajo.add(fechaTexto);
+            break;
+          case "Adelanto":
+            adelantosCount++;
+            adelantosTotal += Number(r.cantidad || 0);
+            break;
+          case "Ausencia":
+            diasAusencia.add(fechaTexto);
+            break;
+          case "Vacaciones":
+            diasVacaciones.add(fechaTexto);
+            break;
+          default:
+            break;
+        }
+      });
+    }
+
+    // Si este empleado no tiene nada en toda la semana, lo indicamos muy breve
+    if (
+      entradas === 0 &&
+      salidas === 0 &&
+      adelantosCount === 0 &&
+      diasTrabajo.size === 0 &&
+      diasAusencia.size === 0 &&
+      diasVacaciones.size === 0
+    ) {
+      mensaje +=
+        `👤 *${empleado.nombre}*\n` +
+        `• Sin actividad registrada esta semana.\n\n`;
+      continue;
+    }
+
+    hayDatos = true;
+
+    mensaje += `👤 *${empleado.nombre}*\n`;
+    mensaje += `• Días trabajados: ${diasTrabajo.size}\n`;
+    mensaje += `• Entradas: ${entradas}\n`;
+    mensaje += `• Salidas: ${salidas}\n`;
+    mensaje += `• Horas trabajadas: ${formatearMinutos(minutosNetos)}\n`;
+    mensaje += `• Horas extra: ${formatearMinutos(minutosExtras)}\n`;
+    mensaje += `• Adelantos: ${adelantosCount} (total ${formatearEuros(
+      adelantosTotal
+    )})\n`;
+    mensaje += `• Días de ausencia: ${diasAusencia.size}\n`;
+    mensaje += `• Días de vacaciones: ${diasVacaciones.size}\n\n`;
+  }
+
+  if (!hayDatos) {
+    mensaje += "_No hay registros en esta semana._";
+  }
+
+  try {
+    await bot.sendMessage(ADMIN_CANAL_ID, mensaje, { parse_mode: "Markdown" });
+    console.log("[scheduler] Resumen semanal enviado al canal del administrador.");
+  } catch (err) {
+    console.error(
+      "[scheduler] Error enviando resumen semanal:",
+      err.message || err
+    );
+  }
+}
+
+function startResumenSemanal(bot) {
+  if (!ADMIN_CANAL_ID) {
+    console.log(
+      "[scheduler] ADMIN_CANAL_ID no definido. Resumen semanal desactivado."
+    );
+    return;
+  }
+
+  const MS_POR_MINUTO = 60 * 1000;
+  let ultimaSemanaEjecutada = null; // identificador simple por fecha fin
+
+  setInterval(async () => {
+    try {
+      const ahora = new Date();
+      const diaSemana = ahora.getDay(); // 0 = domingo
+      const hora = horaActualHHMM();
+
+      if (diaSemana !== RESUMEN_SEMANAL_DIA) return;
+      if (hora !== RESUMEN_SEMANAL_HORA) return;
+
+      // Usamos la fecha de hoy como identificador de semana (fin del rango)
+      const finId = formatearDDMMYYYY(
+        new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate())
+      );
+
+      if (ultimaSemanaEjecutada === finId) return;
+      ultimaSemanaEjecutada = finId;
+
+      console.log("[scheduler] Generando resumen semanal automático...");
+      await enviarResumenSemanal(bot);
+    } catch (err) {
+      console.error(
+        "[scheduler] Error en scheduler de resumen semanal:",
+        err.message || err
+      );
+    }
+  }, MS_POR_MINUTO);
+}
+
+// ============ Punto de entrada de todos los schedulers ============
+
 function startSchedulers(bot) {
   startRecordatoriosEntrada(bot);
+  startResumenSemanal(bot);
 }
 
 module.exports = {
