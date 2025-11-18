@@ -29,6 +29,7 @@ function parseFechaDDMMYYYY(fechaTexto) {
 
 /**
  * Pasa "HH:MM" → minutos totales
+ * (solo como backup para datos antiguos sin minutosNetos)
  */
 function parseHoraToMinutos(horaStr) {
   if (!horaStr) return null;
@@ -50,36 +51,30 @@ function convertirMinutosAHoras(mins) {
 }
 
 /**
- * Devuelve {mes, año, etiqueta} del MES ANTERIOR al momento actual
- */
-function obtenerMesAnteriorInfo() {
-  const ahora = new Date();
-  let mes = ahora.getMonth(); // 0-11 → mes actual
-  let año = ahora.getFullYear();
-
-  // Mes anterior
-  mes = mes - 1;
-  if (mes < 0) {
-    mes = 11;
-    año = año - 1;
-  }
-
-  // Para la etiqueta legible
-  const fechaEtiqueta = new Date(año, mes, 1);
-  const etiqueta = new Intl.DateTimeFormat("es-ES", {
-    month: "long",
-    year: "numeric"
-  }).format(fechaEtiqueta); // ej: "octubre de 2025"
-
-  return { mes: mes + 1, año, etiqueta }; // mes 1-12
-}
-
-/**
- * Genera y envía el resumen mensual (JSON, sin Sheets)
+ * Genera y envía el resumen del MES EN CURSO
+ * desde el día 1 hasta HOY (inclusive)
  */
 async function generarResumenMensual() {
-  const { mes, año, etiqueta } = obtenerMesAnteriorInfo();
   const ahora = new Date();
+  const año = ahora.getFullYear();
+  const mes = ahora.getMonth() + 1; // 1-12
+  const diaHoy = ahora.getDate();
+
+  const fechaHoy = new Date(año, mes - 1, diaHoy);
+
+  // Etiqueta del mes, ej: "noviembre de 2025 (hasta el día 18)"
+  const etiquetaBase = new Intl.DateTimeFormat("es-ES", {
+    month: "long",
+    year: "numeric"
+  }).format(new Date(año, mes - 1, 1));
+
+  const ultimoDiaMes = new Date(año, mes, 0).getDate();
+
+  const etiqueta =
+    diaHoy === ultimoDiaMes
+      ? etiquetaBase
+      : `${etiquetaBase} (hasta el día ${String(diaHoy).padStart(2, "0")})`;
+
   const fechaEjecucion = new Intl.DateTimeFormat("es-ES", {
     timeZone: "Europe/Madrid"
   }).format(ahora);
@@ -96,18 +91,21 @@ async function generarResumenMensual() {
 
     const registrosUsuario = todosRegistros.filter((r) => r.userId == userId);
 
-    // Filtrar SOLO registros del mes anterior (basado en campo fecha "DD/MM/AAAA")
+    // Filtrar SOLO registros del mes actual (1 → hoy)
     const registrosMes = registrosUsuario.filter((r) => {
       const fecha = parseFechaDDMMYYYY(r.fecha);
       if (!fecha) return false;
-      return fecha.getMonth() + 1 === mes && fecha.getFullYear() === año;
+      return (
+        fecha.getFullYear() === año &&
+        fecha.getMonth() + 1 === mes &&
+        fecha <= fechaHoy
+      );
     });
 
     if (!registrosMes.length) {
-      // Si no hay registros, enviamos aviso suave y seguimos con el siguiente empleado
       await bot.sendMessage(
         canal_id,
-        `📊 *Resumen mensual (${etiqueta})*\n\n👷 Empleado: *${nombre}*\n\nNo hay registros en este mes.`,
+        `📊 *Resumen mensual (${etiqueta})*\n\n👷 Empleado: *${nombre}*\n\nNo hay registros en este periodo.`,
         { parse_mode: "Markdown" }
       );
       continue;
@@ -118,9 +116,9 @@ async function generarResumenMensual() {
     let salidas = 0;
     let ausencias = 0;
     let vacaciones = 0;
-    let minutosNetosTotales = 0;   // minutos netos (con descanso ya descontado)
-    let minutosAproxTotales = 0;   // backup aproximado Entrada–Salida, por si no hay minutosNetos (meses antiguos)
-    let minutosExtrasTotales = 0;  // reservado para cuando se definan extras
+    let minutosNetosTotales = 0;   // minutos netos (con descanso descontado)
+    let minutosAproxTotales = 0;   // backup Entrada–Salida si no hay minutosNetos
+    let minutosExtrasTotales = 0;  // reservado para futuras horas extra
     let diasTrabajadosSet = new Set();
 
     let adelantos = 0;
@@ -179,7 +177,7 @@ async function generarResumenMensual() {
         }
       });
 
-      // Cálculo aproximado Entrada–Salida (por si no hay minutosNetos en meses antiguos)
+      // Cálculo aproximado Entrada–Salida (por si no hay minutosNetos)
       const entrada = regsDia.find((r) => r.tipo === "Entrada");
       const salida = regsDia.find((r) => r.tipo === "Salida");
 
@@ -190,8 +188,6 @@ async function generarResumenMensual() {
           minutosAproxTotales += minSalida - minEntrada;
         }
       }
-
-      // Horas extra: de momento se basan solo en minutosExtrasTotales (si se usan en el futuro)
     }
 
     const diasTrabajados = diasTrabajadosSet.size;
@@ -227,7 +223,6 @@ ${detalleAdelantos.length ? detalleAdelantos.join("\n") : "-"}
 
 🕒 Generado el ${fechaEjecucion} a las ${horaEjecucion}.`;
 
-    // Enviar al canal del empleado
     await bot.sendMessage(canal_id, resumenTexto, { parse_mode: "Markdown" });
   }
 }
