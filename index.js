@@ -255,7 +255,31 @@ bot.on("location", async (msg) => {
       return bot.sendMessage(msg.chat.id, "📝 Escribe el motivo de la salida urgente:");
     }
 
-    // 👉 Si no, procesa ubicación como siempre (entrada o salida normales)
+    // 🟢 ENTRADA: ubicación → ahora pasamos a pedir foto (obligatoria)
+    if (
+      estadoUsuario[userId]?.tipo === "Entrada" &&
+      estadoUsuario[userId]?.esperandoUbicacion
+    ) {
+      const estado = estadoUsuario[userId];
+
+      estado.ubicacion = {
+        lat: msg.location.latitude,
+        lon: msg.location.longitude
+      };
+      estado.esperandoUbicacion = false;
+      estado.esperandoFoto = true;
+      estado.updatedAt = Date.now();
+
+      return bot.sendMessage(
+        msg.chat.id,
+        "✅ Ubicación recibida.\n\n" +
+          "📸 Ahora haz una *foto en este momento* de la zona de trabajo y envíala para completar la *Entrada*.\n\n" +
+          "No se permiten fotos reenviadas ni de galería.",
+        { parse_mode: "Markdown" }
+      );
+    }
+
+    // 👉 Si no, procesa ubicación como siempre (salida normal u otros usos)
     await handleUbicacion(msg, ahora, estadoUsuario);
   } catch (err) {
     console.error("Error procesando ubicación:", err);
@@ -264,6 +288,75 @@ bot.on("location", async (msg) => {
       "⚠️ Ha ocurrido un error al procesar tu ubicación. Intenta de nuevo."
     );
   }
+});
+
+// 📸 Manejo de foto para ENTRADA (foto obligatoria tras ubicación)
+bot.on("photo", async (msg) => {
+  const userId = msg.from.id;
+  const chatId = msg.chat.id;
+  const estado = estadoUsuario[userId];
+
+  // Solo nos interesa si estamos en flujo de Entrada y esperando la foto
+  if (!estado || estado.tipo !== "Entrada" || !estado.esperandoFoto) {
+    return;
+  }
+
+  // Intento mínimo de control: no aceptar fotos reenviadas
+  if (msg.forward_date || msg.forward_from || msg.forward_sender_name) {
+    return bot.sendMessage(
+      chatId,
+      "⚠️ No se permiten fotos reenviadas. Por favor, haz una *foto nueva en este momento* de la zona de trabajo.",
+      { parse_mode: "Markdown" }
+    );
+  }
+
+  const photos = msg.photo;
+  if (!photos || photos.length === 0) {
+    return bot.sendMessage(
+      chatId,
+      "⚠️ No he podido leer la foto. Vuelve a intentarlo haciendo una foto en este momento.",
+      { parse_mode: "Markdown" }
+    );
+  }
+
+  // Tomamos la foto de mayor resolución
+  const photo = photos[photos.length - 1];
+  estado.fotoId = photo.file_id;
+  estado.esperandoFoto = false;
+  estado.updatedAt = Date.now();
+
+  const { fecha, hora, ubicacion } = estado;
+
+  const mapsLink = ubicacion
+    ? `https://maps.google.com/?q=${ubicacion.lat},${ubicacion.lon}`
+    : null;
+
+  let textoConfirmacion =
+    "Vas a registrar tu *Entrada* con estos datos:\n\n" +
+    `📅 *Fecha:* ${fecha}\n` +
+    `🕒 *Hora:* ${hora}\n`;
+
+  if (mapsLink) {
+    textoConfirmacion += `🌍 [Ver ubicación](${mapsLink})\n\n`;
+  } else {
+    textoConfirmacion += "\n";
+  }
+
+  textoConfirmacion +=
+    "Si todo es correcto, pulsa *✅ Aceptar* para confirmar o *❌ Cancelar* para anular el fichaje.";
+
+  await bot.sendMessage(chatId, "📸 Foto recibida correctamente.", {
+    parse_mode: "Markdown"
+  });
+
+  await bot.sendMessage(chatId, textoConfirmacion, {
+    parse_mode: "Markdown",
+    reply_markup: {
+      keyboard: [["✅ Aceptar"], ["❌ Cancelar"]],
+      resize_keyboard: true,
+      one_time_keyboard: true
+    }
+  });
 });
 
 bot.onText(/\/ayuda/, handleAyuda);
