@@ -1,51 +1,28 @@
-const fs = require("fs");
-const path = require("path");
 const bot = require("./bot");
+const { utcToZonedTime, formatInTimeZone } = require("date-fns-tz");
+
+const TZ_MADRID = "Europe/Madrid";
 
 /**
- * =============================
- *   RUTA DEL ARCHIVO JSON
- * =============================
+ * Devuelve un Date "shifted" cuyos getters (getHours, getDate, etc.)
+ * devuelven los valores de Madrid, independientemente de la TZ del proceso.
  */
-const RUTA_REGISTROS = path.join(__dirname, "data", "registros.json");
-
-/**
- * =============================
- *   Cargar registros JSON
- * =============================
- */
-function cargarRegistros() {
-  try {
-    if (!fs.existsSync(RUTA_REGISTROS)) {
-      return [];
-    }
-
-    const contenido = fs.readFileSync(RUTA_REGISTROS, "utf8");
-
-    if (!contenido.trim()) return [];
-
-    return JSON.parse(contenido);
-  } catch (err) {
-    console.error("❌ Error cargando registros:", err);
-    return [];
-  }
+function ahoraEnMadrid() {
+  return utcToZonedTime(new Date(), TZ_MADRID);
 }
 
 /**
- * =============================
- *   Guardar registros JSON
- * =============================
+ * Formato DD/MM/AAAA en zona horaria de Madrid.
  */
-function guardarRegistros(registros) {
-  try {
-    fs.writeFileSync(
-      RUTA_REGISTROS,
-      JSON.stringify(registros, null, 2),
-      "utf8"
-    );
-  } catch (err) {
-    console.error("❌ Error guardando registros:", err);
-  }
+function formatearFechaMadrid(date = new Date()) {
+  return formatInTimeZone(date, TZ_MADRID, "dd/MM/yyyy");
+}
+
+/**
+ * Formato HH:MM (24h) en zona horaria de Madrid.
+ */
+function formatearHoraMadrid(date = new Date()) {
+  return formatInTimeZone(date, TZ_MADRID, "HH:mm");
 }
 
 /**
@@ -125,8 +102,9 @@ function limpiarEstadosAntiguos(estados, maxAntigMs = 15 * 60 * 1000) {
  */
 module.exports = {
   refrescarTeclado,
-  cargarRegistros,
-  guardarRegistros,
   formatearDuracion,
-  limpiarEstadosAntiguos
+  limpiarEstadosAntiguos,
+  ahoraEnMadrid,
+  formatearFechaMadrid,
+  formatearHoraMadrid
 };

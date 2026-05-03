@@ -1,7 +1,7 @@
 const bot = require("../bot");
 const { EMPLEADOS } = require("../config");
-const { addRegistro, tieneSalidaEnFecha, tieneEntradaEnFecha } = require("../storage");
-const { cargarRegistros, formatearDuracion } = require("../utils");
+const { addRegistro, tieneSalidaEnFecha, tieneEntradaEnFecha, getRegistrosDia } = require("../storage");
+const { formatearDuracion } = require("../utils");
 
 /**
  * Une fecha ES ("16/11/2025") + hora ("14:32" o "14:32:10")
@@ -150,13 +150,9 @@ async function confirmarSalida(msg, estadoUsuario) {
   const nombre = empleado.nombre;
   const canalId = empleado.canal_id;
 
-  // Cargamos registros guardados
-  const registros = cargarRegistros();
-
   // Buscar la última ENTRADA de ese día
-  const entradasHoy = registros.filter(
-    (r) => r.userId === userId && r.tipo === "Entrada" && r.fecha === fecha
-  );
+  const registrosDelDia = getRegistrosDia(userId, fecha);
+  const entradasHoy = registrosDelDia.filter((r) => r.tipo === "Entrada");
 
   let textoHoras = "";
   let minutosNetos = null; // 👈 aquí guardamos el tiempo neto trabajado (para JSON y resúmenes)
@@ -228,15 +224,12 @@ async function confirmarSalida(msg, estadoUsuario) {
 
   addRegistro(registroSalida);
 
-  // 🔁 Volvemos a cargar registros para generar el historial del día
-  const registrosActualizados = cargarRegistros();
-  const registrosHoy = registrosActualizados
-    .filter((r) => r.userId === userId && r.fecha === fecha)
-    .sort((a, b) => {
-      const hA = (a.hora || "").toString();
-      const hB = (b.hora || "").toString();
-      return hA.localeCompare(hB);
-    });
+  // Historial del día desde memoria (ya incluye la salida recién guardada)
+  const registrosHoy = getRegistrosDia(userId, fecha).sort((a, b) => {
+    const hA = (a.hora || "").toString();
+    const hB = (b.hora || "").toString();
+    return hA.localeCompare(hB);
+  });
 
   if (registrosHoy.length > 0) {
     const lineas = registrosHoy.map(formatearRegistroDia);
