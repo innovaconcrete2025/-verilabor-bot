@@ -1,4 +1,29 @@
 const bot = require("./bot");
+const { utcToZonedTime, formatInTimeZone } = require("date-fns-tz");
+
+const TZ_MADRID = "Europe/Madrid";
+
+/**
+ * Devuelve un Date "shifted" cuyos getters (getHours, getDate, etc.)
+ * devuelven los valores de Madrid, independientemente de la TZ del proceso.
+ */
+function ahoraEnMadrid() {
+  return utcToZonedTime(new Date(), TZ_MADRID);
+}
+
+/**
+ * Formato DD/MM/AAAA en zona horaria de Madrid.
+ */
+function formatearFechaMadrid(date = new Date()) {
+  return formatInTimeZone(date, TZ_MADRID, "dd/MM/yyyy");
+}
+
+/**
+ * Formato HH:MM (24h) en zona horaria de Madrid.
+ */
+function formatearHoraMadrid(date = new Date()) {
+  return formatInTimeZone(date, TZ_MADRID, "HH:mm");
+}
 
 /**
  * =============================
@@ -78,5 +103,8 @@ function limpiarEstadosAntiguos(estados, maxAntigMs = 15 * 60 * 1000) {
 module.exports = {
   refrescarTeclado,
   formatearDuracion,
-  limpiarEstadosAntiguos
+  limpiarEstadosAntiguos,
+  ahoraEnMadrid,
+  formatearFechaMadrid,
+  formatearHoraMadrid
 };

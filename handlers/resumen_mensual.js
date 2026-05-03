@@ -1,5 +1,6 @@
 const bot = require("../bot");
 const { EMPLEADOS } = require("../config");
+const { ahoraEnMadrid } = require("../utils");
 const { getAllRegistros } = require("../storage");
 
 /**
@@ -55,7 +56,7 @@ function convertirMinutosAHoras(mins) {
  * desde el día 1 hasta HOY (inclusive)
  */
 async function generarResumenMensual() {
-  const ahora = new Date();
+  const ahora = ahoraEnMadrid();
   const año = ahora.getFullYear();
   const mes = ahora.getMonth() + 1; // 1-12
   const diaHoy = ahora.getDate();

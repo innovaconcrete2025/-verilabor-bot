@@ -39,7 +39,7 @@ const { handleAyuda } = require("./handlers/ayuda");
 const { startSchedulers } = require("./scheduler");
 
 // 👇 Antes solo importabas refrescarTeclado
-const { refrescarTeclado, limpiarEstadosAntiguos } = require("./utils");
+const { refrescarTeclado, limpiarEstadosAntiguos, ahoraEnMadrid } = require("./utils");
 
 // 🧠 Estado en memoria por usuario
 const estadoUsuario = {};
@@ -359,7 +359,7 @@ bot.onText(/\/menu/, (msg) => {
 });
 
 function esUltimoDiaDelMesHoy() {
-  const ahora = new Date();
+  const ahora = ahoraEnMadrid();
   const hoy = ahora.getDate();
   const mes = ahora.getMonth();
   const año = ahora.getFullYear();
@@ -369,7 +369,7 @@ function esUltimoDiaDelMesHoy() {
 
 // ⏰ Ejecutar cada minuto para verificar si es momento del resumen mensual
 setInterval(async () => {
-  const ahora = new Date();
+  const ahora = ahoraEnMadrid();
   const hora = ahora.getHours();
   const minutos = ahora.getMinutes();
 

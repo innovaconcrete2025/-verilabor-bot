@@ -7,6 +7,7 @@ const {
   RESUMEN_SEMANAL_HORA
 } = require("./config");
 const { getRegistrosDia, tieneEntradaEnFecha } = require("./storage");
+const { ahoraEnMadrid, formatearFechaMadrid, formatearHoraMadrid } = require("./utils");
 
 // Objetivo semanal en minutos (40 horas)
 const OBJETIVO_SEMANAL_MIN = 40 * 60;
@@ -15,27 +16,17 @@ const OBJETIVO_SEMANAL_MIN = 40 * 60;
 
 // Fecha hoy en DD/MM/AAAA (como en registros.json)
 function hoyDDMMYYYY() {
-  const ahora = new Date();
-  const dd = String(ahora.getDate()).padStart(2, "0");
-  const mm = String(ahora.getMonth() + 1).padStart(2, "0");
-  const yyyy = ahora.getFullYear();
-  return `${dd}/${mm}/${yyyy}`;
+  return formatearFechaMadrid(new Date());
 }
 
 // Formatear Date → DD/MM/AAAA
 function formatearDDMMYYYY(date) {
-  const dd = String(date.getDate()).padStart(2, "0");
-  const mm = String(date.getMonth() + 1).padStart(2, "0");
-  const yyyy = date.getFullYear();
-  return `${dd}/${mm}/${yyyy}`;
+  return formatearFechaMadrid(date);
 }
 
 // HH:MM en 24h
 function horaActualHHMM() {
-  const ahora = new Date();
-  const hh = String(ahora.getHours()).padStart(2, "0");
-  const mm = String(ahora.getMinutes()).padStart(2, "0");
-  return `${hh}:${mm}`;
+  return formatearHoraMadrid(new Date());
 }
 
 // Convierte minutos a "X h Y min"
@@ -215,7 +206,7 @@ function startAvisoNoEntrada(bot) {
 
 // Devuelve { inicio, fin } para los últimos 7 días (incluido hoy)
 function getRangoUltimos7Dias() {
-  const hoy = new Date();
+  const hoy = ahoraEnMadrid();
   const fin = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
   const inicio = new Date(fin);
   inicio.setDate(fin.getDate() - 6); // 6 días atrás
@@ -406,7 +397,7 @@ function startResumenSemanal(bot) {
 
   setInterval(async () => {
     try {
-      const ahora = new Date();
+      const ahora = ahoraEnMadrid();
       const diaSemana = ahora.getDay(); // 0 = domingo
       const hora = horaActualHHMM();
 
