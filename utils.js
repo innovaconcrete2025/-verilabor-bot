@@ -1,52 +1,4 @@
-const fs = require("fs");
-const path = require("path");
 const bot = require("./bot");
-
-/**
- * =============================
- *   RUTA DEL ARCHIVO JSON
- * =============================
- */
-const RUTA_REGISTROS = path.join(__dirname, "data", "registros.json");
-
-/**
- * =============================
- *   Cargar registros JSON
- * =============================
- */
-function cargarRegistros() {
-  try {
-    if (!fs.existsSync(RUTA_REGISTROS)) {
-      return [];
-    }
-
-    const contenido = fs.readFileSync(RUTA_REGISTROS, "utf8");
-
-    if (!contenido.trim()) return [];
-
-    return JSON.parse(contenido);
-  } catch (err) {
-    console.error("❌ Error cargando registros:", err);
-    return [];
-  }
-}
-
-/**
- * =============================
- *   Guardar registros JSON
- * =============================
- */
-function guardarRegistros(registros) {
-  try {
-    fs.writeFileSync(
-      RUTA_REGISTROS,
-      JSON.stringify(registros, null, 2),
-      "utf8"
-    );
-  } catch (err) {
-    console.error("❌ Error guardando registros:", err);
-  }
-}
 
 /**
  * =============================
@@ -125,8 +77,6 @@ function limpiarEstadosAntiguos(estados, maxAntigMs = 15 * 60 * 1000) {
  */
 module.exports = {
   refrescarTeclado,
-  cargarRegistros,
-  guardarRegistros,
   formatearDuracion,
   limpiarEstadosAntiguos
 };

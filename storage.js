@@ -104,11 +104,20 @@ function getTotalRegistros() {
   return registros.length;
 }
 
+/**
+ * Devuelve una copia del array de registros en memoria.
+ * Copia para evitar mutaciones externas accidentales.
+ */
+function getAllRegistros() {
+  return registros.slice();
+}
+
 module.exports = {
   addRegistro,
   getRegistrosMes,
   getRegistrosDia,
   tieneEntradaEnFecha,
   tieneSalidaEnFecha,
-  getTotalRegistros
+  getTotalRegistros,
+  getAllRegistros
 };

@@ -1,6 +1,6 @@
 const bot = require("../bot");
 const { EMPLEADOS } = require("../config");
-const { cargarRegistros } = require("../utils");
+const { getAllRegistros } = require("../storage");
 
 /**
  * Convierte "DD/MM/AAAA" → Date (sin hora)
@@ -83,7 +83,7 @@ async function generarResumenMensual() {
     hour12: false
   });
 
-  const todosRegistros = cargarRegistros();
+  const todosRegistros = getAllRegistros();
 
   for (const userIdStr in EMPLEADOS) {
     const userId = Number(userIdStr);
